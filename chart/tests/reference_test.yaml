@@ -1,0 +1,254 @@
+suite: reference wiring
+templates:
+  - templates/network.yaml
+  - templates/subnet.yaml
+  - templates/router.yaml
+  - templates/router-interface.yaml
+release:
+  name: shop
+  namespace: tenant-a
+set:
+  network.name: demo-net
+  network.cidr: 10.20.0.0/24
+tests:
+  - it: points every object at the provider configuration, in the namespace named there
+    set:
+      router.enabled: true
+      router.externalNetwork.id: 11111111-2222-3333-4444-555555555555
+      configurationRef.name: tenant-neutron
+      configurationRef.namespace: platform
+    kubernetesProvider:
+      scheme: &scheme
+        "network.openstack.krateo.io/v2-0/NeutronNetwork":
+          gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}
+          namespaced: true
+        "network.openstack.krateo.io/v2-0/NeutronSubnet":
+          gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}
+          namespaced: true
+        "network.openstack.krateo.io/v2-0/NeutronRouter":
+          gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronrouters}
+          namespaced: true
+        "v1/Namespace":
+          gvr: {version: v1, resource: namespaces}
+          namespaced: false
+      objects:
+        - &net
+          apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: shop, namespace: tenant-a}
+          status: {network: {id: aaaaaaaa-0000-0000-0000-000000000001}}
+        - &subnet
+          apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronSubnet
+          metadata: {name: shop-subnet, namespace: tenant-a}
+          status: {subnet: {id: aaaaaaaa-0000-0000-0000-000000000002}}
+        - &router
+          apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronRouter
+          metadata: {name: shop-router, namespace: tenant-a}
+          status: {router: {id: aaaaaaaa-0000-0000-0000-000000000003}}
+    asserts:
+      - equal: {path: 'spec.configurationRef.name', value: tenant-neutron}
+        template: templates/network.yaml
+      - equal: {path: 'spec.configurationRef.namespace', value: platform}
+        template: templates/network.yaml
+      - equal: {path: 'spec.configurationRef.name', value: tenant-neutron}
+        template: templates/subnet.yaml
+      - equal: {path: 'spec.configurationRef.namespace', value: platform}
+        template: templates/subnet.yaml
+      - equal: {path: 'spec.configurationRef.name', value: tenant-neutron}
+        template: templates/router.yaml
+      - equal: {path: 'spec.configurationRef.namespace', value: platform}
+        template: templates/router.yaml
+      - equal: {path: 'spec.configurationRef.name', value: tenant-neutron}
+        template: templates/router-interface.yaml
+      - equal: {path: 'spec.configurationRef.namespace', value: platform}
+        template: templates/router-interface.yaml
+
+  - it: defaults the provider configuration to neutron-config in krateo-system
+    asserts:
+      - equal: {path: 'spec.configurationRef.name', value: neutron-config}
+        template: templates/network.yaml
+      - equal: {path: 'spec.configurationRef.namespace', value: krateo-system}
+        template: templates/network.yaml
+
+  - it: renders the subnet with the network's id once the network has one
+    set:
+      network.dnsServers: ["1.1.1.1", "8.8.8.8"]
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+    asserts:
+      - containsDocument:
+          kind: NeutronSubnet
+          apiVersion: network.openstack.krateo.io/v2-0
+          name: shop-subnet
+        template: templates/subnet.yaml
+      - equal: {path: spec.subnet.network_id, value: aaaaaaaa-0000-0000-0000-000000000001}
+        template: templates/subnet.yaml
+      - equal: {path: spec.subnet.cidr, value: 10.20.0.0/24}
+        template: templates/subnet.yaml
+      - equal: {path: spec.subnet.ip_version, value: 4}
+        template: templates/subnet.yaml
+      - equal: {path: spec.subnet.dns_nameservers, value: ["1.1.1.1", "8.8.8.8"]}
+        template: templates/subnet.yaml
+
+  - it: leaves dns_nameservers out of the subnet when none are given
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+    asserts:
+      - notExists: {path: spec.subnet.dns_nameservers}
+        template: templates/subnet.yaml
+
+  - it: leaves the subnet out while the network exists but has no id yet
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: shop, namespace: tenant-a}
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/subnet.yaml
+
+  - it: renders no router and no interface while the router is off, even with every id known
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+        - *subnet
+        - *router
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/router.yaml
+      - hasDocuments: {count: 0}
+        template: templates/router-interface.yaml
+
+  - it: renders the router with the external network id given directly
+    set:
+      router.enabled: true
+      router.externalNetwork.id: 11111111-2222-3333-4444-555555555555
+    asserts:
+      - containsDocument:
+          kind: NeutronRouter
+          apiVersion: network.openstack.krateo.io/v2-0
+          name: shop-router
+        template: templates/router.yaml
+      - equal: {path: spec.router.name, value: demo-net-router}
+        template: templates/router.yaml
+      - equal: {path: spec.router.external_gateway_info.network_id, value: 11111111-2222-3333-4444-555555555555}
+        template: templates/router.yaml
+
+  - it: resolves the external network name to the id in the NeutronNetwork object that declares it
+    set:
+      router.enabled: true
+      router.externalNetwork.name: public
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: public-net, namespace: krateo-system}
+          spec: {network: {name: public}}
+          status: {network: {id: bbbbbbbb-0000-0000-0000-000000000001}}
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: other-net, namespace: krateo-system}
+          spec: {network: {name: other}}
+          status: {network: {id: bbbbbbbb-0000-0000-0000-000000000002}}
+    asserts:
+      - equal: {path: spec.router.external_gateway_info.network_id, value: bbbbbbbb-0000-0000-0000-000000000001}
+        template: templates/router.yaml
+
+  - it: waits, without failing, while the declared external network has no id yet
+    set:
+      router.enabled: true
+      router.externalNetwork.name: public
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: public-net, namespace: krateo-system}
+          spec: {network: {name: public}}
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/router.yaml
+
+  - it: fails by name when a cluster answers and no object declares the external network
+    set:
+      router.enabled: true
+      router.externalNetwork.name: public
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - apiVersion: v1
+          kind: Namespace
+          metadata: {name: kube-system}
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata: {name: other-net, namespace: krateo-system}
+          spec: {network: {name: other}}
+          status: {network: {id: bbbbbbbb-0000-0000-0000-000000000002}}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'external network "public" is not declared'
+        template: templates/router.yaml
+
+  - it: fails when the router is on and neither a name nor an id of the external network is given
+    set:
+      router.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'router.externalNetwork.name is required'
+        template: templates/router.yaml
+
+  - it: renders the router interface only with both ids, naming both
+    set:
+      router.enabled: true
+      router.externalNetwork.id: 11111111-2222-3333-4444-555555555555
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+        - *subnet
+        - *router
+    asserts:
+      - containsDocument:
+          kind: NeutronRouterInterface
+          apiVersion: network.openstack.krateo.io/v2-0
+          name: shop-router-interface
+        template: templates/router-interface.yaml
+      - equal: {path: spec.router_id, value: aaaaaaaa-0000-0000-0000-000000000003}
+        template: templates/router-interface.yaml
+      - equal: {path: spec.subnet_id, value: aaaaaaaa-0000-0000-0000-000000000002}
+        template: templates/router-interface.yaml
+
+  - it: leaves the router interface out while the router has no id
+    set:
+      router.enabled: true
+      router.externalNetwork.id: 11111111-2222-3333-4444-555555555555
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+        - *subnet
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/router-interface.yaml
+
+  - it: leaves the router interface out while the subnet has no id
+    set:
+      router.enabled: true
+      router.externalNetwork.id: 11111111-2222-3333-4444-555555555555
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - *net
+        - *router
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/router-interface.yaml

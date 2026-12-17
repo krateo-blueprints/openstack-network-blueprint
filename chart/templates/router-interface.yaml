@@ -1,0 +1,18 @@
+{{- if and .Values.enabled .Values.router.enabled }}
+{{- /* Attaches the subnet to the router. It names both by the UUIDs OpenStack assigned, so it waits for both objects
+       to have an id. router_id and subnet_id are the identity of the attachment: the provider has no update for it. */ -}}
+{{- $routerId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronRouter" "objectName" (printf "%s-router" (include "openstack-network.name" .)) "key" "router") }}
+{{- $subnetId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronSubnet" "objectName" (printf "%s-subnet" (include "openstack-network.name" .)) "key" "subnet") }}
+{{- if and $routerId $subnetId }}
+apiVersion: {{ include "openstack-network.kogVersion" . }}
+kind: NeutronRouterInterface
+metadata:
+  name: {{ include "openstack-network.name" . }}-router-interface
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+spec:
+  {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  router_id: {{ $routerId | quote }}
+  subnet_id: {{ $subnetId | quote }}
+{{- end }}
+{{- end }}

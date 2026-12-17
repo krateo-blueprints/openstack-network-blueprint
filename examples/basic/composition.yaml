@@ -1,0 +1,18 @@
+# An OpenstackNetwork: a subnet on 10.20.0.0/24 with two name servers, and a router to the external network "public".
+# The apiVersion follows the chart version: v0-1-0 is 0.1.0.
+apiVersion: composition.krateo.io/v0-1-0
+kind: OpenstackNetwork
+metadata:
+  name: team-net
+  namespace: my-team
+spec:
+  network:
+    name: team-net
+    cidr: 10.20.0.0/24
+    dnsServers:
+      - 1.1.1.1
+      - 8.8.8.8
+  router:
+    enabled: true
+    externalNetwork:
+      name: public

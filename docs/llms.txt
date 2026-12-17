@@ -1,0 +1,22 @@
+# openstack-network-blueprint
+
+A Krateo blueprint that creates a tenant OpenStack network (network, IPv4 subnet, optional router to an external
+network) through the Neutron KOG. Published to oci://ghcr.io/krateo-blueprints/charts/openstack-network on the
+blueprints channel.
+
+## Shape
+- chart/ holds the chart: Chart.yaml, values.yaml, values.schema.json, compositiondefinition.yaml, templates/, tests/.
+- It renders NeutronNetwork, NeutronSubnet, NeutronRouter and NeutronRouterInterface (network.openstack.krateo.io/v2-0).
+  No Secret, image, NetworkPolicy or cluster-scoped object. All objects are in the composition's namespace.
+- values.schema.json is closed at every level; network.name is required with no default; network.cidr is a validated
+  IPv4 range; the form takes a provider configuration reference, never a credential.
+
+## Behaviour to know
+- The subnet waits for the network's id, the router interface for the router's and subnet's ids (Helm lookup).
+- The external network is resolved by name from a NeutronNetwork object; a name nobody declared fails the render.
+- The OpenStack project is the provider configuration's, not the chart's.
+- Deleting the composition deletes the objects in OpenStack.
+
+## Versioning
+- version, appVersion and the CompositionDefinition's chart version are the CHART_VERSION placeholder, stamped
+  from the release tag. The generated kind is OpenstackNetwork, served at composition.krateo.io/v<version, dots as dashes>.

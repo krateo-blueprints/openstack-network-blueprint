@@ -1,0 +1,43 @@
+---
+type: Log
+title: openstack-network changelog
+description: Notable changes to the openstack-network blueprint, with the decisions behind each.
+resource: openstack-network
+tags:
+  - krateo
+  - openstack
+  - changelog
+timestamp: 2026-12-17T00:00:00+00:00
+---
+# Log
+
+## Unreleased: initial
+
+A blueprint that creates a tenant network through the Neutron KOG.
+
+### Decisions
+
+**The kinds come from a released KOG.** `NeutronNetwork`, `NeutronSubnet`, `NeutronRouter` and `NeutronRouterInterface`
+are all in openstack-neutron-operator-kog 0.2.1, the latest release. Nothing is pinned to a pre-release.
+
+**Dependent objects are rendered from the earlier object's id with `lookup`.** The provider has no reference field
+between objects, only UUIDs. The subnet waits for the network's id, the interface for the router's and the subnet's.
+
+**The external network is named, not numbered.** A tenant knows the name. It is resolved from the `NeutronNetwork`
+object an administrator declared for it, with an optional UUID for a network nobody declared. A name nobody declared
+fails the render when a cluster answers, so the reason is visible.
+
+**One provider configuration name for four kinds.** The configuration kinds differ per object kind, so one name
+works for all of them, and the form carries one reference.
+
+**No credential, no Secret.** The chart takes a reference to the provider configuration and never a credential.
+
+**No status projection.** The Neutron objects expose their ids and state in their own status, which a tenant reads on
+the objects. The sibling blueprints project nothing into the composition's status, and projecting the KOG objects needs
+an extra RESTAction and a grant, so it is left out until it is asked for.
+
+**`krateo.io/creates` is not written.** The release stamps it from a render (publishing rule 20), and an offline
+render holds only the network.
+
+**No install test in CI.** The Neutron CRDs are generated at runtime from the KOG's OpenAPI document and nothing
+here can run a Neutron, so CI runs the unit tests and the acceptance in usage.md is manual.

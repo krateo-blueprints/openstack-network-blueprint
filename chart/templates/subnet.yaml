@@ -1,0 +1,26 @@
+{{- if .Values.enabled }}
+{{- /* A subnet names its network by the UUID OpenStack assigned, which exists only after the NeutronNetwork was
+       created. The render looks it up: until the network has an id the subnet is left out, and the composition's
+       next reconcile (once the network is Ready) renders it. */ -}}
+{{- $networkId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronNetwork" "objectName" (include "openstack-network.name" .) "key" "network") }}
+{{- if $networkId }}
+apiVersion: {{ include "openstack-network.kogVersion" . }}
+kind: NeutronSubnet
+metadata:
+  name: {{ include "openstack-network.name" . }}-subnet
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+spec:
+  {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  subnet:
+    name: {{ printf "%s-subnet" (required "network.name is required" .Values.network.name) | quote }}
+    network_id: {{ $networkId | quote }}
+    cidr: {{ .Values.network.cidr | quote }}
+    ip_version: 4
+    enable_dhcp: true
+    {{- with .Values.network.dnsServers }}
+    dns_nameservers:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,13 @@
+{{- if .Values.enabled }}
+apiVersion: {{ include "openstack-network.kogVersion" . }}
+kind: NeutronNetwork
+metadata:
+  name: {{ include "openstack-network.name" . }}
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+spec:
+  {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  network:
+    name: {{ required "network.name is required: the name of the network in OpenStack" .Values.network.name | quote }}
+    admin_state_up: true
+{{- end }}

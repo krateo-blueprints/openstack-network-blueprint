@@ -1,0 +1,37 @@
+suite: sandbox values
+templates:
+  - templates/network.yaml
+  - templates/subnet.yaml
+  - templates/router.yaml
+  - templates/router-interface.yaml
+release:
+  name: shop
+tests:
+  - it: sandbox-values.yaml validates against the schema and renders nothing
+    values:
+      - ../sandbox-values.yaml
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/network.yaml
+      - hasDocuments: {count: 0}
+        template: templates/subnet.yaml
+      - hasDocuments: {count: 0}
+        template: templates/router.yaml
+      - hasDocuments: {count: 0}
+        template: templates/router-interface.yaml
+
+  - it: sandbox-values.yaml names a placeholder, not a real network
+    values:
+      - ../sandbox-values.yaml
+    set:
+      enabled: true
+    asserts:
+      - equal: {path: spec.network.name, value: sandbox-placeholder}
+        template: templates/network.yaml
+
+  - it: ci/default-values.yaml validates against the schema and renders the network
+    values:
+      - ../ci/default-values.yaml
+    asserts:
+      - isKind: {of: NeutronNetwork}
+        template: templates/network.yaml

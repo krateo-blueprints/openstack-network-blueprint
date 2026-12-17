@@ -1,0 +1,12 @@
+# Registers this blueprint: core-provider pulls the chart, generates the CRD from values.schema.json and
+# serves the Kind OpenstackNetwork as composition.krateo.io/v<version, dots as dashes>.
+# The release stamps CHART_VERSION with the tag, in this file and in Chart.yaml, so the two are one number.
+apiVersion: core.krateo.io/v1alpha1
+kind: CompositionDefinition
+metadata:
+  name: openstack-network
+  namespace: krateo-system
+spec:
+  chart:
+    url: oci://ghcr.io/krateo-blueprints/charts/openstack-network
+    version: CHART_VERSION
