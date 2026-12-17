@@ -14,7 +14,7 @@ tests:
     asserts:
       - containsDocument:
           kind: NeutronNetwork
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           name: shop
         template: templates/network.yaml
       - hasDocuments: {count: 0}
@@ -62,4 +62,15 @@ tests:
       enabled: false
     asserts:
       - hasDocuments: {count: 0}
+        template: templates/network.yaml
+
+  - it: creates its own objects in the tenant instance's group, and the group is a value
+    asserts:
+      - equal: {path: apiVersion, value: tenant.network.openstack.krateo.io/v2-0}
+        template: templates/network.yaml
+  - it: kog.resourceGroup moves every object to another group
+    set:
+      kog.resourceGroup: custom.example.io
+    asserts:
+      - equal: {path: apiVersion, value: custom.example.io/v2-0}
         template: templates/network.yaml

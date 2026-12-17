@@ -1,6 +1,12 @@
 # Create the network objects. Leave it on: only chart/sandbox-values.yaml turns it off, for the blueprint sandbox.
 enabled: true
 
+# The API group of the Neutron KOG instance that creates this composition's own objects: the tenant instance, which
+# authenticates as the tenant project's service user. The platform instance keeps the default group
+# network.openstack.krateo.io with an admin credential and is used only to read the external network (see router).
+kog:
+  resourceGroup: tenant.network.openstack.krateo.io
+
 # Which Neutron provider configuration authenticates the objects. The same name is used for the four configuration
 # kinds the chart needs (NeutronNetworkConfiguration, NeutronSubnetConfiguration, NeutronRouterConfiguration and
 # NeutronRouterInterfaceConfiguration), and it is looked up in the namespace named here, not in the composition's own.
@@ -25,6 +31,9 @@ router:
     name: ""
     # The namespace holding the NeutronNetwork object that declares that external network.
     namespace: krateo-system
+    # The API group that NeutronNetwork object is in: the platform instance's (default group), not the tenant one.
+    # The chart only READS it, to resolve the network's UUID from its status.
+    resourceGroup: network.openstack.krateo.io
     # Optional. The external network's UUID, when the name cannot be resolved from a NeutronNetwork object.
     id: ""
 

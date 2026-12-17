@@ -33,6 +33,6 @@ A manual run (`workflow_dispatch`) is a dry run by default and needs `chart_vers
 
 ## Changing the KOG version
 
-The chart is written against `network.openstack.krateo.io/v2-0`, the served version of the Neutron KOG's OpenAPI
+The chart is written against `tenant.network.openstack.krateo.io/v2-0` (`kog.resourceGroup`), the served version of the Neutron KOG's OpenAPI
 document (`kogVersion` in `chart/templates/_helpers.tpl`). When a KOG release serves another version, change that
 helper, the apiVersion in the tests and the docs together, and release.

@@ -6,7 +6,7 @@ blueprints channel.
 
 ## Shape
 - chart/ holds the chart: Chart.yaml, values.yaml, values.schema.json, compositiondefinition.yaml, templates/, tests/.
-- It renders NeutronNetwork, NeutronSubnet, NeutronRouter and NeutronRouterInterface (network.openstack.krateo.io/v2-0).
+- It renders NeutronNetwork, NeutronSubnet, NeutronRouter and NeutronRouterInterface (tenant.network.openstack.krateo.io/v2-0).
   No Secret, image, NetworkPolicy or cluster-scoped object. All objects are in the composition's namespace.
 - values.schema.json is closed at every level; network.name is required with no default; network.cidr is a validated
   IPv4 range; the form takes a provider configuration reference, never a credential.

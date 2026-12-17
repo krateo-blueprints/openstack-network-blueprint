@@ -17,7 +17,7 @@ configuration `neutron-config` in `krateo-system`, and an external network named
 
 ```sh
 kubectl apply -f composition.yaml
-kubectl -n my-team get neutronnetworks.network.openstack.krateo.io,neutronsubnets.network.openstack.krateo.io,neutronrouters.network.openstack.krateo.io,neutronrouterinterfaces.network.openstack.krateo.io
+kubectl -n my-team get neutronnetworks.tenant.network.openstack.krateo.io,neutronsubnets.tenant.network.openstack.krateo.io,neutronrouters.tenant.network.openstack.krateo.io,neutronrouterinterfaces.tenant.network.openstack.krateo.io
 ```
 
 Replace `v0-1-0` with the served version of the release you installed (the chart version with dots as dashes).

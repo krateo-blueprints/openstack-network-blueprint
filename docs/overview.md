@@ -15,7 +15,7 @@ timestamp: 2026-12-17T00:00:00+00:00
 
 | kind | name | when |
 |---|---|---|
-| `network.openstack.krateo.io/v2-0` `NeutronNetwork` | the release name | always |
+| `tenant.network.openstack.krateo.io/v2-0` (`kog.resourceGroup`) `NeutronNetwork` | the release name | always |
 | `NeutronSubnet` | `<release>-subnet` | once the network has an OpenStack id |
 | `NeutronRouter` | `<release>-router` | `router.enabled` and the external network resolved |
 | `NeutronRouterInterface` | `<release>-router-interface` | `router.enabled` and both the router and the subnet have an id |
