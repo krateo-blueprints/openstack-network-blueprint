@@ -16,6 +16,20 @@
       "default": true,
       "description": "Create the network objects. On by default. Only a sandbox test of this blueprint turns it off (see sandbox-values.yaml): the objects are external resources that cannot become Ready without the Neutron KOG and a provider configuration. Leave it on everywhere else."
     },
+    "kog": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The Neutron KOG instance that creates the objects.",
+      "properties": {
+        "resourceGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "default": "tenant.network.openstack.krateo.io",
+          "description": "API group of the tenant instance of the Neutron KOG, which authenticates as the tenant project's service user. Its Configurations (name configurationRef.name) are in this group."
+        }
+      }
+    },
     "configurationRef": {
       "type": "object",
       "additionalProperties": false,
@@ -98,6 +112,13 @@
               "maxLength": 63,
               "default": "krateo-system",
               "description": "The namespace holding the NeutronNetwork object that declares the external network."
+            },
+            "resourceGroup": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "default": "network.openstack.krateo.io",
+              "description": "API group of the NeutronNetwork object that declares the external network: the platform instance's group. It is only read."
             },
             "id": {
               "type": "string",

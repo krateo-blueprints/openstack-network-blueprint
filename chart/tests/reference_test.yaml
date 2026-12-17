@@ -19,31 +19,35 @@ tests:
       configurationRef.namespace: platform
     kubernetesProvider:
       scheme: &scheme
+        "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork":
+          gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}
+          namespaced: true
+        "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet":
+          gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}
+          namespaced: true
+        "tenant.network.openstack.krateo.io/v2-0/NeutronRouter":
+          gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}
+          namespaced: true
+        # the platform instance's group, where the external network is declared (read only)
         "network.openstack.krateo.io/v2-0/NeutronNetwork":
           gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}
-          namespaced: true
-        "network.openstack.krateo.io/v2-0/NeutronSubnet":
-          gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}
-          namespaced: true
-        "network.openstack.krateo.io/v2-0/NeutronRouter":
-          gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronrouters}
           namespaced: true
         "v1/Namespace":
           gvr: {version: v1, resource: namespaces}
           namespaced: false
       objects:
         - &net
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           kind: NeutronNetwork
           metadata: {name: shop, namespace: tenant-a}
           status: {network: {id: aaaaaaaa-0000-0000-0000-000000000001}}
         - &subnet
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           kind: NeutronSubnet
           metadata: {name: shop-subnet, namespace: tenant-a}
           status: {subnet: {id: aaaaaaaa-0000-0000-0000-000000000002}}
         - &router
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           kind: NeutronRouter
           metadata: {name: shop-router, namespace: tenant-a}
           status: {router: {id: aaaaaaaa-0000-0000-0000-000000000003}}
@@ -82,7 +86,7 @@ tests:
     asserts:
       - containsDocument:
           kind: NeutronSubnet
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           name: shop-subnet
         template: templates/subnet.yaml
       - equal: {path: spec.subnet.network_id, value: aaaaaaaa-0000-0000-0000-000000000001}
@@ -107,7 +111,7 @@ tests:
     kubernetesProvider:
       scheme: *scheme
       objects:
-        - apiVersion: network.openstack.krateo.io/v2-0
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
           kind: NeutronNetwork
           metadata: {name: shop, namespace: tenant-a}
     asserts:
@@ -134,7 +138,7 @@ tests:
     asserts:
       - containsDocument:
           kind: NeutronRouter
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           name: shop-router
         template: templates/router.yaml
       - equal: {path: spec.router.name, value: demo-net-router}
@@ -219,7 +223,7 @@ tests:
     asserts:
       - containsDocument:
           kind: NeutronRouterInterface
-          apiVersion: network.openstack.krateo.io/v2-0
+          apiVersion: tenant.network.openstack.krateo.io/v2-0
           name: shop-router-interface
         template: templates/router-interface.yaml
       - equal: {path: spec.router_id, value: aaaaaaaa-0000-0000-0000-000000000003}

@@ -12,8 +12,13 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | 
 krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }}
 {{- end -}}
 
-{{- /* The served version of the Neutron KOG's kinds (openstack-neutron-operator-kog, OpenAPI document version 2.0). */ -}}
-{{- define "openstack-network.kogVersion" -}}network.openstack.krateo.io/v2-0{{- end -}}
+{{- /* The served version of the Neutron KOG's kinds (openstack-neutron-operator-kog, OpenAPI document version 2.0), in
+       the API group of the KOG instance that creates this composition's own objects (kog.resourceGroup). */ -}}
+{{- define "openstack-network.kogVersion" -}}{{ .Values.kog.resourceGroup }}/v2-0{{- end -}}
+
+{{- /* The same version in the group of the platform instance, where an administrator declares the external network
+       (router.externalNetwork.resourceGroup). Only ever READ. */ -}}
+{{- define "openstack-network.externalKogVersion" -}}{{ .Values.router.externalNetwork.resourceGroup }}/v2-0{{- end -}}
 
 {{- define "openstack-network.configurationRef" -}}
 configurationRef:
@@ -46,7 +51,7 @@ configurationRef:
 {{- fail "router.externalNetwork.name is required when router.enabled is true (or give router.externalNetwork.id)" -}}
 {{- end -}}
 {{- $found := false -}}
-{{- $list := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" $en.namespace "" -}}
+{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $en.namespace "" -}}
 {{- range ($list.items | default list) -}}
 {{- if eq (dig "spec" "network" "name" "" .) $en.name -}}
 {{- $found = true -}}

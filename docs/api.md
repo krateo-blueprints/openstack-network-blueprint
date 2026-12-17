@@ -22,5 +22,5 @@ core-provider reads `chart/compositiondefinition.yaml`, pulls the chart and gene
 | scope | namespaced |
 
 `spec` holds the chart's values: `network.name` is required. The composition creates, in its own namespace,
-`network.openstack.krateo.io/v2-0` `NeutronNetwork`, `NeutronSubnet`, and with the router `NeutronRouter` and
+`tenant.network.openstack.krateo.io/v2-0` (`kog.resourceGroup`) `NeutronNetwork`, `NeutronSubnet`, and with the router `NeutronRouter` and
 `NeutronRouterInterface`.

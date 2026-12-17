@@ -25,4 +25,4 @@ annotations:
   # The kinds are served by openstack-neutron-operator-kog (0.2.1 or later), which must be installed (rule 21).
   # krateo.io/creates is not written here: release-oci stamps it from a render (rule 20), and an offline render
   # cannot see the objects that wait on an id the cloud assigns, so a hand-written list would be wrong.
-  krateo.io/requires-crd: neutronnetworks.network.openstack.krateo.io, neutronsubnets.network.openstack.krateo.io, neutronrouters.network.openstack.krateo.io, neutronrouterinterfaces.network.openstack.krateo.io
+  krateo.io/requires-crd: neutronnetworks.tenant.network.openstack.krateo.io, neutronsubnets.tenant.network.openstack.krateo.io, neutronrouters.tenant.network.openstack.krateo.io, neutronrouterinterfaces.tenant.network.openstack.krateo.io

@@ -14,13 +14,18 @@ timestamp: 2026-12-17T00:00:00+00:00
 ## Needs first
 
 - [openstack-neutron-operator-kog](https://github.com/krateo-blueprints/openstack-neutron-operator-kog) 0.2.1 or
-  later installed, so that `neutronnetworks`, `neutronsubnets`, `neutronrouters` and `neutronrouterinterfaces` in
-  `network.openstack.krateo.io` exist. Released tags only; a pre-release is not supported.
-- The four provider configurations of one name (`neutron-config` in `krateo-system` by default), each with the
-  bearer-token Secret the KOG documents. The Secret holds a placeholder: the KOG's auth bridge injects the real token.
+  later installed as the **tenant instance**: every `restdefinitions.*.resourceGroup` set to
+  `tenant.network.openstack.krateo.io` (the value `kog.resourceGroup`), and its `authBridge.cloudsSecret` a clouds file for
+  a service user that holds only `member` on the tenant project. On a Krateo child, child-sso-federation installs it
+  with `openstack.tenantServiceUser.enabled`. Released tags only; a pre-release is not supported.
+- The four provider configurations of one name (`neutron-config` in `krateo-system` by default), in that group, each with
+  the bearer-token Secret the KOG documents. The Secret holds a placeholder: the KOG's auth bridge injects the real token.
   The bridge decides the OpenStack project.
-- For a router: a `NeutronNetwork` object that declares the external network (see the KOG's
-  `chart/samples/external-network.yaml`), or the network's UUID.
+- For a router: the external network. Tenant children have no external network today, so a router needs the platform
+  instance of the Neutron KOG (default group `network.openstack.krateo.io`, admin credential) and the platform's
+  `external.networks` declaring it as a `NeutronNetwork` there; that is not provided yet. The chart only reads that
+  object (group in `router.externalNetwork.resourceGroup`, namespace in `router.externalNetwork.namespace`) to learn the
+  UUID, or takes the UUID in `router.externalNetwork.id`.
 
 ## As a composition
 
@@ -46,7 +51,7 @@ spec:
 ```sh
 helm install team-net oci://ghcr.io/krateo-blueprints/charts/openstack-network --version 0.1.0 \
   --namespace my-team --set network.name=team-net --set network.cidr=10.20.0.0/24
-kubectl -n my-team get neutronnetworks.network.openstack.krateo.io,neutronsubnets.network.openstack.krateo.io
+kubectl -n my-team get neutronnetworks.tenant.network.openstack.krateo.io,neutronsubnets.tenant.network.openstack.krateo.io
 ```
 
 Helm itself renders once, so with plain `helm install` only the network is created; the rest appears when the release
