@@ -1,0 +1,5 @@
+# The minimal values that satisfy values.schema.json, for the render the release image gate (chart-images) and
+# Helm's chart-testing run. network.name is required and has no default, so a render of the chart's own values.yaml
+# alone fails; this is an example value for that render only, never a default.
+network:
+  name: example-net

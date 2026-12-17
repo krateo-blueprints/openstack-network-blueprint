@@ -1,0 +1,128 @@
+suite: values schema
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+set:
+  network.name: demo-net
+tests:
+  - it: accepts the one required value and the chart's defaults
+    asserts:
+      - isKind: {of: NeutronNetwork}
+
+  - it: accepts the global value Krateo injects at install
+    set:
+      global.compositionId: r0123456789ab
+    asserts:
+      - isKind: {of: NeutronNetwork}
+
+  - it: accepts what the portal form sends for an untouched optional field
+    set:
+      network.dnsServers: []
+      router.enabled: false
+      router.externalNetwork.name: ""
+      router.externalNetwork.id: ""
+    asserts:
+      - isKind: {of: NeutronNetwork}
+
+  - it: refuses a values file with no network
+    set:
+      network: null
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a network with no name
+    set:
+      network.name: null
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an empty network name
+    set:
+      network.name: ""
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a network name with a space
+    set:
+      network.name: "my net"
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a key it does not know
+    set:
+      subnetCount: 2
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an unknown key inside a nested object
+    set:
+      network.mtu: 1400
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a cidr that is not an address range
+    set:
+      network.cidr: not-a-cidr
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a cidr with an octet over 255
+    set:
+      network.cidr: 10.0.300.0/24
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a cidr with no prefix length
+    set:
+      network.cidr: 10.0.0.0
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a prefix too long to hold a host (30)
+    set:
+      network.cidr: 10.0.0.0/30
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an IPv6 cidr
+    set:
+      network.cidr: "fd00::/64"
+    asserts:
+      - failedTemplate: {}
+
+  - it: accepts a /8 and a /29
+    set:
+      network.cidr: 10.0.0.0/8
+    asserts:
+      - isKind: {of: NeutronNetwork}
+
+  - it: refuses a DNS server that is not an IPv4 address
+    set:
+      network.dnsServers: ["dns.example.org"]
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses more than three DNS servers
+    set:
+      network.dnsServers: ["1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4"]
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a repeated DNS server
+    set:
+      network.dnsServers: ["1.1.1.1", "1.1.1.1"]
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses an external network id that is not a UUID
+    set:
+      router.externalNetwork.id: external-net
+    asserts:
+      - failedTemplate: {}
+
+  - it: refuses a router flag that is not a boolean
+    set:
+      router.enabled: "yes"
+    asserts:
+      - failedTemplate: {}

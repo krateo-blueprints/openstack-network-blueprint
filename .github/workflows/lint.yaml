@@ -1,0 +1,115 @@
+name: lint
+
+# Checks the chart on every pull request and every push to main: the shared pinned-uses, lint-docs and
+# chart-defaults checks, then lint, render, helm-unittest and the properties of the render an in-namespace
+# blueprint requires. The release refuses a commit with no successful run of this workflow (krateo-blueprints/charts
+# PUBLISHING.md rule 10), and a release tags a commit on main, which a pull_request run never covers.
+on:
+  pull_request:
+    paths:
+      - "**"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  # krateo-blueprints/charts PUBLISHING.md rules 9 and 14: every reusable workflow and the shared chart-push action are
+  # pinned by commit SHA with a version comment, and no chart is pushed bare. The shared check refuses anything else.
+  pinned-uses:
+    permissions:
+      contents: read
+    uses: krateo-blueprints/charts/.github/workflows/pinned-uses.yaml@b93c2a34f240cbc85e9e3f22e7c8df7d89eba74c # 1.15.2
+
+  # PUBLISHING.md rule 15: values.schema.json documents no default that values.yaml does not apply.
+  chart-defaults:
+    permissions:
+      contents: read
+    uses: krateo-blueprints/charts/.github/workflows/chart-defaults.yaml@b93c2a34f240cbc85e9e3f22e7c8df7d89eba74c # 1.15.2
+    with:
+      working-directory: chart
+
+  # The release image gate, at pull-request time. release-oci runs this same reusable workflow (chart-images.yaml)
+  # just before it publishes, so a chart that cannot render with its own values was found only after the tag was
+  # pushed. The required value has no default, so the gate renders the chart with chart/ci/default-values.yaml. This
+  # chart runs no image of its own (the KOG's controllers do), so the gate has none to verify; it still proves the
+  # chart renders.
+  chart-images:
+    permissions:
+      contents: read
+      packages: read
+    uses: krateo-platformops/.github/.github/workflows/chart-images.yaml@c27f2bb86daea48a51948cd166910502414b0bf9 # 3.10.7
+    with:
+      chart_version: 0.0.0
+      app_version: 0.0.0
+
+  lint-docs:
+    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@c27f2bb86daea48a51948cd166910502414b0bf9 # 3.10.7
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          # helm-unittest 1.2.1 is proven with this helm.
+          version: v3.19.0
+
+      # Helm refuses the placeholder as a version, so every check below runs on a copy stamped the way the
+      # release stamps it (Chart.yaml and compositiondefinition.yaml).
+      - name: Stamp the CHART_VERSION placeholder
+        run: echo "STAMPED=$(hack/stamp.sh 0.0.0)" >> "$GITHUB_ENV"
+
+      - name: helm lint --strict
+        run: |
+          set -euo pipefail
+          # Helm injects `global` at install, which no offline render sees: a closed schema must accept it.
+          # network.name is required and has no default, so every render supplies it.
+          helm lint --strict "$STAMPED" --set global.compositionId=r0123456789ab --set network.name=example-net
+
+      - name: Render, and hold the render to the rules of an in-namespace blueprint
+        run: |
+          set -euo pipefail
+          helm template openstack-network "$STAMPED" --set global.compositionId=r0123456789ab --set network.name=example-net > render.yaml
+          n=$(grep -c '^kind:' render.yaml)
+          echo "rendered ${n} objects"
+          [ "$n" -eq 1 ] || { echo "::error::the chart rendered ${n} objects, expected exactly 1"; exit 1; }
+          # Nothing cluster-scoped, no Secret and no NetworkPolicy: everything this chart creates lives in the
+          # composition's namespace.
+          if grep -E '^kind: (NetworkPolicy|Secret|ClusterRole|ClusterRoleBinding|Namespace|CustomResourceDefinition|PersistentVolume|StorageClass|IngressClass|PriorityClass)$' render.yaml; then
+            echo "::error::the render holds a kind this blueprint must not ship"; exit 1
+          fi
+          if grep -E '^  namespace:' render.yaml; then
+            echo "::error::an object sets metadata.namespace; the composition's namespace must apply"; exit 1
+          fi
+          # Every object is a kind of the KOG this blueprint is written against, and nothing else.
+          if grep -E '^kind:' render.yaml | grep -vE '^kind: (NeutronNetwork|NeutronSubnet|NeutronRouter|NeutronRouterInterface)$'; then
+            echo "::error::the render holds a kind this blueprint does not ship"; exit 1
+          fi
+          # No credential in the render: the blueprint takes a reference to the provider configuration, never a secret.
+          if grep -iE '(password|secret|token|clouds\.yaml)' render.yaml; then
+            echo "::error::the render mentions a credential"; exit 1
+          fi
+
+      - name: helm-unittest (REQUIRED, fails without the plugin)
+        run: |
+          set -euo pipefail
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
+          out=$(helm unittest "$STAMPED" | tee /dev/stderr)
+          grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
+          grep -q 'Test Suites: .*4 passed, 4 total' <<< "$out" || { echo "::error::expected 4 suites"; exit 1; }
+
+      # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
+      # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
+      # list are ACCEPTED before it checks any rejection, so a validator that refuses everything cannot pass.
+      - name: Install PyYAML for the retraction check
+        run: pip install --quiet pyyaml
+
+      - name: Validate retracted-versions.yaml
+        run: |
+          set -euo pipefail
+          python3 -I hack/check_retracted_versions.py --self-test
+          python3 -I hack/check_retracted_versions.py

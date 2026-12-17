@@ -1,0 +1,19 @@
+{{- if and .Values.enabled .Values.router.enabled }}
+{{- /* The gateway names the external network by UUID. Until it resolves the router is left out (see the helper). */ -}}
+{{- $ext := include "openstack-network.externalNetwork" . | fromJson }}
+{{- if $ext.resolved }}
+apiVersion: {{ include "openstack-network.kogVersion" . }}
+kind: NeutronRouter
+metadata:
+  name: {{ include "openstack-network.name" . }}-router
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+spec:
+  {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  router:
+    name: {{ printf "%s-router" (required "network.name is required" .Values.network.name) | quote }}
+    admin_state_up: true
+    external_gateway_info:
+      network_id: {{ $ext.id | quote }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,65 @@
+suite: render
+templates:
+  - templates/network.yaml
+  - templates/subnet.yaml
+  - templates/router.yaml
+  - templates/router-interface.yaml
+release:
+  name: shop
+  namespace: tenant-a
+set:
+  network.name: demo-net
+tests:
+  - it: renders only the NeutronNetwork on an offline render, where no id exists yet
+    asserts:
+      - containsDocument:
+          kind: NeutronNetwork
+          apiVersion: network.openstack.krateo.io/v2-0
+          name: shop
+        template: templates/network.yaml
+      - hasDocuments: {count: 0}
+        template: templates/subnet.yaml
+      - hasDocuments: {count: 0}
+        template: templates/router.yaml
+      - hasDocuments: {count: 0}
+        template: templates/router-interface.yaml
+
+  - it: names the network in OpenStack from network.name, not from the release
+    asserts:
+      - equal: {path: spec.network.name, value: demo-net}
+        template: templates/network.yaml
+      - equal: {path: spec.network.admin_state_up, value: true}
+        template: templates/network.yaml
+
+  - it: names every object after the release
+    release:
+      name: web
+    asserts:
+      - equal: {path: metadata.name, value: web}
+        template: templates/network.yaml
+
+  - it: keeps the longest derived object name within 63 characters for the longest release name Helm allows (53)
+    release:
+      name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    asserts:
+      - equal: {path: metadata.name, value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}
+        template: templates/network.yaml
+
+  - it: carries the composition's UID as a label on every object it renders
+    set:
+      global.compositionId: r0123456789ab
+    asserts:
+      - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: r0123456789ab}
+        template: templates/network.yaml
+
+  - it: sets no namespace of its own, so the composition's namespace applies
+    asserts:
+      - notExists: {path: metadata.namespace}
+        template: templates/network.yaml
+
+  - it: renders nothing when enabled is false
+    set:
+      enabled: false
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/network.yaml

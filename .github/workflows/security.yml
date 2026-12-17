@@ -1,0 +1,19 @@
+name: security
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+  pull-requests: read
+
+jobs:
+  security:
+    uses: krateo-platformops/.github/.github/workflows/security.yml@c27f2bb86daea48a51948cd166910502414b0bf9 # 3.10.7

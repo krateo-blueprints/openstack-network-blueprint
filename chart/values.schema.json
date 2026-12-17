@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OpenStack network blueprint values",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "network"
+  ],
+  "properties": {
+    "global": {
+      "type": "object",
+      "description": "Injected by Krateo at install. Not set by hand."
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Create the network objects. On by default. Only a sandbox test of this blueprint turns it off (see sandbox-values.yaml): the objects are external resources that cannot become Ready without the Neutron KOG and a provider configuration. Leave it on everywhere else."
+    },
+    "configurationRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The Neutron KOG provider configuration that authenticates the objects, and so decides the OpenStack project they land in. The same name is used for the four configuration kinds the chart needs. Leave the default on a Krateo child platform.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "default": "neutron-config",
+          "description": "Name of the provider configuration (NeutronNetworkConfiguration, NeutronSubnetConfiguration, NeutronRouterConfiguration and NeutronRouterInterfaceConfiguration of that name must exist)."
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "default": "krateo-system",
+          "description": "Namespace of the provider configuration. The provider looks in the composition's own namespace when none is given, so the default names the one the platform uses."
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "description": "The network and its one subnet.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "The network's name in OpenStack. No default: the name is the one you will see in the cloud. The subnet and router are named after it."
+        },
+        "cidr": {
+          "type": "string",
+          "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])/(8|9|1[0-9]|2[0-9])$",
+          "default": "192.168.100.0/24",
+          "description": "The subnet's IPv4 address range in CIDR form (for example 192.168.100.0/24). Prefix length 8 to 29."
+        },
+        "dnsServers": {
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$"
+          },
+          "default": [],
+          "description": "IPv4 addresses of the name servers handed out by DHCP, at most three. Empty: the cloud's default."
+        }
+      }
+    },
+    "router": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An optional router that connects the subnet to an external network.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create a router with a gateway on the external network and attach the subnet to it."
+        },
+        "externalNetwork": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The external network the router's gateway uses.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 255,
+              "default": "",
+              "description": "The external network's name in OpenStack. Required when the router is enabled, unless an id is given."
+            },
+            "namespace": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63,
+              "default": "krateo-system",
+              "description": "The namespace holding the NeutronNetwork object that declares the external network."
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "default": "",
+              "description": "Optional. The external network's UUID, for a network that no NeutronNetwork object declares. It wins over the name."
+            }
+          }
+        }
+      }
+    }
+  }
+}

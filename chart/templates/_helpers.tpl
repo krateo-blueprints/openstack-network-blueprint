@@ -1,0 +1,61 @@
+{{- define "openstack-network.name" -}}
+{{- .Release.Name | trunc 46 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "openstack-network.labels" -}}
+app.kubernetes.io/name: openstack-network
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+# The composition's UID (global.compositionId, injected by Krateo). Read with a default and never `required`: the render
+# that records the chart's images does not inject global.*.
+krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }}
+{{- end -}}
+
+{{- /* The served version of the Neutron KOG's kinds (openstack-neutron-operator-kog, OpenAPI document version 2.0). */ -}}
+{{- define "openstack-network.kogVersion" -}}network.openstack.krateo.io/v2-0{{- end -}}
+
+{{- define "openstack-network.configurationRef" -}}
+configurationRef:
+  name: {{ .Values.configurationRef.name | quote }}
+  namespace: {{ .Values.configurationRef.namespace | quote }}
+{{- end -}}
+
+{{- /* The id the cloud assigned to one of this composition's own objects, read from the object's status, or "" while
+       the object does not exist or has no id yet. Arguments: root context, kind, object name, status key (the
+       envelope the KOG keeps the id under, e.g. "network"). A render with no cluster (helm template, CI) returns "". */ -}}
+{{- define "openstack-network.ownId" -}}
+{{- $obj := lookup (include "openstack-network.kogVersion" .root) .kind .root.Release.Namespace .objectName -}}
+{{- if $obj -}}{{- dig "status" .key "id" "" $obj -}}{{- end -}}
+{{- end -}}
+
+{{- /* Resolves the external network to its UUID. Prints a JSON object {"id": "...", "resolved": true|false}:
+       - router.externalNetwork.id, when given, wins and needs no lookup;
+       - otherwise the NeutronNetwork object in router.externalNetwork.namespace whose spec.network.name is the
+         external network's name, and the id in its status (empty while that object has no id yet);
+       - with a cluster reachable and no such object, the render FAILS naming the network, so the composition says
+         why there is no router instead of silently going without one. With no cluster (an offline render) the
+         lookup cannot tell "absent" from "not asked", so it does not fail. */ -}}
+{{- define "openstack-network.externalNetwork" -}}
+{{- $en := .Values.router.externalNetwork -}}
+{{- $id := "" -}}
+{{- if $en.id -}}
+{{- $id = $en.id -}}
+{{- else -}}
+{{- if not $en.name -}}
+{{- fail "router.externalNetwork.name is required when router.enabled is true (or give router.externalNetwork.id)" -}}
+{{- end -}}
+{{- $found := false -}}
+{{- $list := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" $en.namespace "" -}}
+{{- range ($list.items | default list) -}}
+{{- if eq (dig "spec" "network" "name" "" .) $en.name -}}
+{{- $found = true -}}
+{{- $id = dig "status" "network" "id" "" . -}}
+{{- end -}}
+{{- end -}}
+{{- if and (not $found) (lookup "v1" "Namespace" "" "kube-system") -}}
+{{- fail (printf "external network %q is not declared as a NeutronNetwork object in namespace %q: ask a platform administrator to declare it, or set router.externalNetwork.id" $en.name $en.namespace) -}}
+{{- end -}}
+{{- end -}}
+{{- dict "id" $id "resolved" (ne $id "") | toJson -}}
+{{- end -}}

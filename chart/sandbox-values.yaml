@@ -1,0 +1,9 @@
+# The values the blueprint sandbox installs with, on top of values.yaml (the sandbox validates the merge against
+# values.schema.json before it installs anything). Not defaults: nothing outside the sandbox reads this file.
+#
+# network.name is required and has no default, so the sandbox needs a stand-in. It is a placeholder, not a real name.
+network:
+  name: sandbox-placeholder
+# The Neutron objects are external resources: they need the Neutron KOG and a provider configuration the sandbox does
+# not have, so they cannot become Ready there. The sandbox installs nothing of this chart.
+enabled: false

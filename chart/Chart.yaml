@@ -1,0 +1,28 @@
+apiVersion: v2
+name: openstack-network
+description: "A tenant network in the tenant's own OpenStack project: one network, one IPv4 subnet, and optionally a router to an external network, created through the Neutron KOG."
+type: application
+version: CHART_VERSION
+appVersion: CHART_VERSION
+home: https://github.com/krateo-blueprints/openstack-network-blueprint
+icon: https://raw.githubusercontent.com/krateoplatformops/krateo/main/docs/media/logo.svg
+keywords:
+  - openstack
+  - neutron
+  - network
+  - router
+  - blueprint
+sources:
+  - https://github.com/krateo-blueprints/openstack-network-blueprint
+annotations:
+  # The repository that builds this chart (the repository standard's R3): the chart is named after what it
+  # provisions, not after the repository.
+  krateo.io/source-repo: https://github.com/krateo-blueprints/openstack-network-blueprint
+  # An outcome (PUBLISHING.md rule 17): a working network from its install form alone, given the requirement below.
+  krateo.io/kind: outcome
+  krateo.io/category: network
+  krateo.io/maturity: alpha
+  # The kinds are served by openstack-neutron-operator-kog (0.2.1 or later), which must be installed (rule 21).
+  # krateo.io/creates is not written here: release-oci stamps it from a render (rule 20), and an offline render
+  # cannot see the objects that wait on an id the cloud assigns, so a hand-written list would be wrong.
+  krateo.io/requires-crd: neutronnetworks.network.openstack.krateo.io, neutronsubnets.network.openstack.krateo.io, neutronrouters.network.openstack.krateo.io, neutronrouterinterfaces.network.openstack.krateo.io
