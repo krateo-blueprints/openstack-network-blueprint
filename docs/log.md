@@ -11,6 +11,12 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: runs-on and the vocabulary check
+
+`krateo.io/runs-on: openstack` (PUBLISHING.md rule 24: the result runs on an OpenStack cloud). New `hack/check_marketplace.py` holds kind, category,
+maturity and runs-on to the Marketplace vocabulary, which lint fetches from the charts repository at a pinned commit; an outcome without a runs-on fails
+it. The Chart.yaml comment about `krateo.io/creates` no longer says release-oci stamps it (it does not): the key is the author's, and absent means unknown.
+
 ## Unreleased: initial
 
 A blueprint that creates a tenant network through the Neutron KOG.
