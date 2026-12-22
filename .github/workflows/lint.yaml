@@ -94,6 +94,17 @@ jobs:
             echo "::error::the render mentions a credential"; exit 1
           fi
 
+      # The Marketplace annotations are values of the closed vocabulary, read from the charts repository at a pinned commit.
+      - name: Marketplace annotations are in the vocabulary
+        env:
+          VOCABULARY_COMMIT: c8298b3d4ea716f0be052b0685c84e941cc43755
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pyyaml
+          python3 -I hack/check_marketplace.py --self-test
+          curl -fsSL "https://raw.githubusercontent.com/krateo-blueprints/charts/${VOCABULARY_COMMIT}/vocabulary/marketplace.yaml" -o /tmp/vocabulary.yaml
+          python3 -I hack/check_marketplace.py "$STAMPED/Chart.yaml" /tmp/vocabulary.yaml
+
       - name: helm-unittest (REQUIRED, fails without the plugin)
         run: |
           set -euo pipefail

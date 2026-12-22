@@ -22,7 +22,10 @@ annotations:
   krateo.io/kind: outcome
   krateo.io/category: network
   krateo.io/maturity: alpha
+  # Where the result runs (rule 24): on an OpenStack cloud.
+  krateo.io/runs-on: openstack
   # The kinds are served by openstack-neutron-operator-kog (0.2.1 or later), which must be installed (rule 21).
-  # krateo.io/creates is not written here: release-oci stamps it from a render (rule 20), and an offline render
-  # cannot see the objects that wait on an id the cloud assigns, so a hand-written list would be wrong.
+  # krateo.io/creates is not declared here (rule 20: absent means unknown). The author writes it, and the default render
+  # holds only the network, because the subnet and router objects wait on an id the cloud assigns; a list that this
+  # chart's lint cannot hold to a render would be a promise that rots.
   krateo.io/requires-crd: neutronnetworks.tenant.network.openstack.krateo.io, neutronsubnets.tenant.network.openstack.krateo.io, neutronrouters.tenant.network.openstack.krateo.io, neutronrouterinterfaces.tenant.network.openstack.krateo.io
