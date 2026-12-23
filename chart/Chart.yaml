@@ -20,6 +20,8 @@ annotations:
   krateo.io/source-repo: https://github.com/krateo-blueprints/openstack-network-blueprint
   # An outcome (PUBLISHING.md rule 17): a working network from its install form alone, given the requirement below.
   krateo.io/kind: outcome
+  # The title the Marketplace shows (PUBLISHING.md rule 17).
+  krateo.io/display-name: "Private network on OpenStack"
   krateo.io/category: network
   krateo.io/maturity: alpha
   # Where the result runs (rule 24): on an OpenStack cloud.
