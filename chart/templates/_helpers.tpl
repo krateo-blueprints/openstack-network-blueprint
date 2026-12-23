@@ -58,7 +58,7 @@ configurationRef:
 {{- $id = dig "status" "network" "id" "" . -}}
 {{- end -}}
 {{- end -}}
-{{- if and (not $found) (lookup "v1" "Namespace" "" "kube-system") -}}
+{{- if and (not $found) (lookup "v1" "Service" "default" "kubernetes") -}}
 {{- fail (printf "external network %q is not declared as a NeutronNetwork object in namespace %q: ask a platform administrator to declare it, or set router.externalNetwork.id" $en.name $en.namespace) -}}
 {{- end -}}
 {{- end -}}
