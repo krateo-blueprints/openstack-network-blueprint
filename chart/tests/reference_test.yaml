@@ -32,9 +32,9 @@ tests:
         "network.openstack.krateo.io/v2-0/NeutronNetwork":
           gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}
           namespaced: true
-        "v1/Namespace":
-          gvr: {version: v1, resource: namespaces}
-          namespaced: false
+        "v1/Service":
+          gvr: {version: v1, resource: services}
+          namespaced: true
       objects:
         - &net
           apiVersion: tenant.network.openstack.krateo.io/v2-0
@@ -190,8 +190,8 @@ tests:
       scheme: *scheme
       objects:
         - apiVersion: v1
-          kind: Namespace
-          metadata: {name: kube-system}
+          kind: Service
+          metadata: {name: kubernetes, namespace: default}
         - apiVersion: network.openstack.krateo.io/v2-0
           kind: NeutronNetwork
           metadata: {name: other-net, namespace: krateo-system}
