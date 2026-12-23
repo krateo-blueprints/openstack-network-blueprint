@@ -199,7 +199,7 @@ tests:
           status: {network: {id: bbbbbbbb-0000-0000-0000-000000000002}}
     asserts:
       - failedTemplate:
-          errorPattern: 'external network "public" is not declared'
+          errorPattern: 'the network in router.externalNetwork.name is not declared'
         template: templates/router.yaml
 
   - it: fails when the router is on and neither a name nor an id of the external network is given
