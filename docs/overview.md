@@ -44,7 +44,7 @@ Only keys in that list are written; ordinary labels such as `app.kubernetes.io/n
 
 A tag set by hand on the network with the same name is taken over by the platform and removed with the network.
 
-The chart writes no tag until the first Neutron KOG release that serves `NeutronTag` is recorded in `openstack-network.tagKogMin` (`templates/_helpers.tpl`); the constant is empty today.
+The chart writes a tag only where the platform serves the `NeutronTag` kind (it checks the API version of the chart's own `kog.resourceGroup`). That kind comes with the Neutron KOG provider 0.6.0 or later; with an older provider the chart keeps working and only the tags in OpenStack are missing. The kind has its own `NeutronTagConfiguration`, of the same name as the other configurations (`configurationRef.name`), which the platform creates with the provider.
 
 ## The external network
 

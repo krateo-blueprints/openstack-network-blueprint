@@ -11,8 +11,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -48,11 +49,11 @@ tests:
         documentIndex: 0
       - equal: {path: spec.tag, value: billing=b-100}
         documentIndex: 0
-      - equal: {path: metadata.name, value: shop-tag-acab89cb55}
+      - equal: {path: metadata.name, value: shop-tag-0ca5a07023}
         documentIndex: 0
       - equal: {path: spec.tag, value: owner=dev-team}
         documentIndex: 1
-      - equal: {path: metadata.name, value: shop-tag-e56bea0f9a}
+      - equal: {path: metadata.name, value: shop-tag-3f9b532a79}
         documentIndex: 1
       - equal: {path: spec.configurationRef.name, value: neutron-config}
         documentIndex: 0
@@ -60,12 +61,13 @@ tests:
   - it: never writes an empty value, an unlisted label or an ordinary label
     asserts:
       - hasDocuments: {count: 2}
-      - matchRegex: {path: metadata.name, pattern: '^shop-tag-[0-9a-f]{10}$'}
+      - matchRegex: {path: metadata.name, pattern: '^shop-(tag|meta)-[0-9a-f]{10}$'}
         documentIndex: 0
 ---
-suite: tags on the network, constant empty
+suite: tags on the network, kind not served
 templates:
   - templates/tag-properties.yaml
+  - templates/network.yaml
 release:
   name: shop
   namespace: dev-team
@@ -76,8 +78,6 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: ""
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -100,9 +100,12 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: renders nothing while the chart's minimum KOG version is empty
+  - it: renders nothing where the platform does not serve the kind, and the object itself is unchanged
     asserts:
       - hasDocuments: {count: 0}
+        template: templates/tag-properties.yaml
+      - hasDocuments: {count: 1}
+        template: templates/network.yaml
 ---
 suite: tags on the network, no id yet
 templates:
@@ -117,8 +120,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -154,8 +158,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -193,8 +198,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -227,8 +233,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -260,8 +267,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -298,8 +306,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -336,8 +345,9 @@ set:
   global.compositionNamespace: elsewhere
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -377,8 +387,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -419,8 +430,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -457,8 +469,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -483,6 +496,46 @@ tests:
       - failedTemplate:
           errorPattern: 'the value may be 52 characters at most'
 ---
+suite: tags on the network, value with an at sign
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: "a@b"}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: refuses it, as Neutron takes no @ or + in a tag
+    asserts:
+      - failedTemplate:
+          errorPattern: 'cannot be written as a Neutron tag'
+---
 suite: tags on the network, value with a blank
 templates:
   - templates/tag-properties.yaml
@@ -496,8 +549,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
@@ -530,8 +584,9 @@ release:
   namespace: dev-team
 set:
   network.name: demo-net
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 tests:
   - it: renders nothing on an offline render
     asserts:
@@ -551,8 +606,9 @@ set:
   global.compositionNamespace: dev-team
   global.compositionName: shop
   global.compositionId: uid-1
-  # The chart's own constant is empty until the KOG's kind is proved; this is the test-only way to switch it on.
-  global.tagKogMin: "0.0.1"
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
 kubernetesProvider:
   scheme:
     "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}

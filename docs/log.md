@@ -13,7 +13,7 @@ timestamp: 2026-12-17T00:00:00+00:00
 
 ## Unreleased: tags on the network
 
-`templates/tag-properties.yaml` renders one `NeutronTag` per mirrored tag the composition carries (see overview). Inert until `openstack-network.tagKogMin` names the first KOG release that serves the kind.
+`templates/tag-properties.yaml` renders one `NeutronTag` per mirrored tag the composition carries (see overview). Written only where the platform serves the `NeutronTag` kind (Neutron KOG provider 0.6.0 or later).
 
 ## Unreleased: runs-on and the vocabulary check
 
