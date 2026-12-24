@@ -17,7 +17,7 @@ NeutronTag is the platform's record of it, and deleting it (a tag taken off the 
 deleted) removes that tag from the network.
 
 Only keys in that list are ever written; other labels (app.kubernetes.io/... and so on) never are. A listed key outside
-the list's own rule (letters, digits, - and _) is left out and the rest are still written: the list belongs to the
+the list's own rule (letters, digits, - and _), or of 59 characters or more (no room left for a value in Neutron's 60), is left out and the rest are still written: the list belongs to the
 platform, so a mistake in it must not stop an order. A label value the cloud would refuse stops the render with a
 sentence naming the label and how to fix it, because the composition's owner can; Neutron would otherwise answer 400 to
 an object that can never become Ready.
@@ -31,7 +31,7 @@ an object that can never become Ready.
 {{- /* The ConfigMap is read from the platform namespace only, never from a value: a tenant can edit its own composition. */}}
 {{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}
 {{- if and $cm (hasKey $cm "data") (hasKey $cm.data "keys") }}
-{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact }}
+{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact | uniq }}
 {{- end }}
 {{- if and $keys $g.compositionApiVersion $g.compositionKind $g.compositionName (eq ($g.compositionNamespace | default "") $.Release.Namespace) }}
 {{- $self := lookup $g.compositionApiVersion $g.compositionKind $.Release.Namespace $g.compositionName }}
@@ -45,7 +45,7 @@ an object that can never become Ready.
 {{- range $key := $keys }}
 {{- $value := get $labels $key | default "" }}
 {{- /* A key outside the list's own rule is left out, never an error: the list belongs to the platform, and a typo there must not stop an order. */}}
-{{- if and $value (regexMatch "^[A-Za-z0-9_-]+$" $key) }}
+{{- if and $value (regexMatch "^[A-Za-z0-9_-]+$" $key) (le (len $key) 58) }}
 {{- $tag := printf "%s=%s" $key $value }}
 {{- if not (regexMatch "^[A-Za-z0-9._:=-]+$" $value) }}
 {{- fail (printf "the value of the label %q cannot be written as a Neutron tag: a tag takes letters, digits and - _ . : = only. Change the label's value." $key) }}

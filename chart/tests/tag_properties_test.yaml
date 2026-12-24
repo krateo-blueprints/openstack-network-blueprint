@@ -576,6 +576,125 @@ tests:
       - failedTemplate:
           errorPattern: 'the value of the label "billing"'
 ---
+suite: tags on the network, a key listed twice
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "env,env"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {env: prod}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: renders exactly one object
+    asserts:
+      - hasDocuments: {count: 1}
+---
+suite: tags on the network, a 59-character key
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk,billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk: a, billing: b-100}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: leaves it out without an error and renders the good one
+    asserts:
+      - hasDocuments: {count: 1}
+      - equal: {path: spec.tag, value: billing=b-100}
+---
+suite: tags on the network, a 58-character key
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj: a}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: still renders with a value of one character
+    asserts:
+      - hasDocuments: {count: 1}
+      - equal: {path: spec.tag, value: jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj=a}
+---
 suite: tags on the network, nothing to read
 templates:
   - templates/tag-properties.yaml

@@ -64,4 +64,3 @@ configurationRef:
 {{- end -}}
 {{- dict "id" $id "resolved" (ne $id "") | toJson -}}
 {{- end -}}
-
