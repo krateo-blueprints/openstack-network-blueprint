@@ -35,7 +35,15 @@ tests:
         "v1/Service":
           gvr: {version: v1, resource: services}
           namespaced: true
+        "v1/ConfigMap":
+          gvr: {version: v1, resource: configmaps}
+          namespaced: true
       objects:
+        # the platform's project binding of this namespace names the configuration; the values name the same one
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata: {name: project-binding-tenant-a, namespace: krateo-system}
+          data: {neutronConfiguration: tenant-neutron, configurationNamespace: platform}
         - &net
           apiVersion: tenant.network.openstack.krateo.io/v2-0
           kind: NeutronNetwork

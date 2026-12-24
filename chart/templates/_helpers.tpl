@@ -33,11 +33,11 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
 {{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Release.Namespace) -}}
 {{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
 {{- $fallback := true -}}
-{{- if and $s $s.data (eq (toString (index $s.data "fallbackToDefault")) "false") -}}{{- $fallback = false -}}{{- end -}}
+{{- if and $s $s.data (eq (get $s.data "fallbackToDefault" | default "" | toString) "false") -}}{{- $fallback = false -}}{{- end -}}
 {{- $name := "" -}}{{- $ns := "" -}}
 {{- if and $b $b.data -}}
-{{- $name = toString (index $b.data "neutronConfiguration") -}}
-{{- $ns = (index $b.data "configurationNamespace") | default "krateo-system" | toString -}}
+{{- $name = get $b.data "neutronConfiguration" | default "" | toString -}}
+{{- $ns = get $b.data "configurationNamespace" | default "krateo-system" | toString -}}
 {{- if not $name -}}{{- fail "the project set up for this namespace names no provider configuration for this kind of object" -}}{{- end -}}
 {{- if and (not $isDefault) (or (ne $v.name $name) (ne $v.namespace $ns)) -}}{{- fail "configurationRef names a provider configuration other than the one the platform assigned to this namespace; remove it or leave the default" -}}{{- end -}}
 {{- else if $fallback -}}
