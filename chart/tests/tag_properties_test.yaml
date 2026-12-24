@@ -485,16 +485,16 @@ kubernetesProvider:
         keys: "billing"
     - apiVersion: composition.krateo.io/v0-1-0
       kind: OpenstackNetwork
-      metadata: {name: shop, namespace: dev-team, labels: {billing: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+      metadata: {name: shop, namespace: dev-team, labels: {billing: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
     - apiVersion: tenant.network.openstack.krateo.io/v2-0
       kind: NeutronNetwork
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: refuses a tag longer than 60 characters
+  - it: refuses a tag of 256 characters
     asserts:
       - failedTemplate:
-          errorPattern: 'the value may be 52 characters at most'
+          errorPattern: 'the value may be 247 characters at most'
 ---
 suite: tags on the network, value with an at sign
 templates:
@@ -650,12 +650,13 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: leaves it out without an error and renders the good one
+  - it: is written like any other key, as Neutron's tag limit is 255
     asserts:
-      - hasDocuments: {count: 1}
-      - equal: {path: spec.tag, value: billing=b-100}
+      - hasDocuments: {count: 2}
+      - equal: {path: spec.tag, value: kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk=a}
+        documentIndex: 0
 ---
-suite: tags on the network, a 58-character key
+suite: tags on the network, a 69-character tag
 templates:
   - templates/tag-properties.yaml
 release:
@@ -681,19 +682,57 @@ kubernetesProvider:
       kind: ConfigMap
       metadata: {name: cmp-tag-properties, namespace: krateo-system}
       data:
-        keys: "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj"
+        keys: "owner"
     - apiVersion: composition.krateo.io/v0-1-0
       kind: OpenstackNetwork
-      metadata: {name: shop, namespace: dev-team, labels: {jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj: a}}
+      metadata: {name: shop, namespace: dev-team, labels: {owner: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"}}
     - apiVersion: tenant.network.openstack.krateo.io/v2-0
       kind: NeutronNetwork
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: still renders with a value of one character
+  - it: renders owner= and 63 characters
     asserts:
       - hasDocuments: {count: 1}
-      - equal: {path: spec.tag, value: jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj=a}
+---
+suite: tags on the network, a tag of exactly 255 characters
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: renders
+    asserts:
+      - hasDocuments: {count: 1}
 ---
 suite: tags on the network, nothing to read
 templates:
