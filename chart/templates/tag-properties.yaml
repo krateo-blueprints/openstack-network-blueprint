@@ -1,0 +1,72 @@
+{{- /*
+The composition's tags on the network itself in OpenStack, as Neutron tags.
+
+A tag is a Kubernetes label on the composition (the platform's tag policy governs them). For every tag key the
+platform mirrors (listed in the ConfigMap krateo-system/cmp-tag-properties, key `keys`, split at commas, blanks and
+line breaks, written by the platform from the same source as the tag policy) that the composition carries with a
+non-empty value, one NeutronTag sets "<key>=<value>" on the network. Nothing is rendered when the ConfigMap is
+missing, when no mirrored key is carried as a label, when the network has no id yet (the next reconcile, once the
+NeutronNetwork has one in its status, renders them), or while the platform does not serve the NeutronTag kind (the provider is older than the one that has it).
+
+The reads are `lookup`s, so a plain `helm template` and the image-lock render give nothing. The composition's labels
+are read back through the global.composition* values Krateo injects (the same way as app-with-repo's tag
+properties); the namespace is cross-checked against the release's.
+
+A key set by hand on the network with the same name is taken over by the platform and removed with the network: the
+NeutronTag is the platform's record of it, and deleting it (a tag taken off the composition, or the composition
+deleted) removes that tag from the network.
+
+Only keys in that list are ever written; other labels (app.kubernetes.io/... and so on) never are. A listed key outside
+the list's own rule (letters, digits, - and _), or of 59 characters or more (no room left for a value in Neutron's 60), is left out and the rest are still written: the list belongs to the
+platform, so a mistake in it must not stop an order. A label value the cloud would refuse stops the render with a
+sentence naming the label and how to fix it, because the composition's owner can; Neutron would otherwise answer 400 to
+an object that can never become Ready.
+*/}}
+{{- if .Values.enabled }}
+{{- $g := .Values.global }}
+{{- /* Written only where the platform serves the kind: an older provider keeps working, without tags in OpenStack. */}}
+{{- if .Capabilities.APIVersions.Has (printf "%s/NeutronTag" (include "openstack-network.kogVersion" .)) }}
+{{- $keys := list }}
+{{- $labels := dict }}
+{{- /* The ConfigMap is read from the platform namespace only, never from a value: a tenant can edit its own composition. */}}
+{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}
+{{- if and $cm (hasKey $cm "data") (hasKey $cm.data "keys") }}
+{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact | uniq }}
+{{- end }}
+{{- if and $keys $g.compositionApiVersion $g.compositionKind $g.compositionName (eq ($g.compositionNamespace | default "") $.Release.Namespace) }}
+{{- $self := lookup $g.compositionApiVersion $g.compositionKind $.Release.Namespace $g.compositionName }}
+{{- if and $self (hasKey $self "metadata") (hasKey $self.metadata "labels") }}{{ $labels = $self.metadata.labels }}{{ end }}
+{{- end }}
+{{- $networkId := "" }}
+{{- if $keys }}
+{{- $networkId = include "openstack-network.ownId" (dict "root" . "kind" "NeutronNetwork" "objectName" (include "openstack-network.name" .) "key" "network") }}
+{{- end }}
+{{- if $networkId }}
+{{- range $key := $keys }}
+{{- $value := get $labels $key | default "" }}
+{{- /* A key outside the list's own rule is left out, never an error: the list belongs to the platform, and a typo there must not stop an order. */}}
+{{- if and $value (regexMatch "^[A-Za-z0-9_-]+$" $key) (le (len $key) 58) }}
+{{- $tag := printf "%s=%s" $key $value }}
+{{- if not (regexMatch "^[A-Za-z0-9._:=-]+$" $value) }}
+{{- fail (printf "the value of the label %q cannot be written as a Neutron tag: a tag takes letters, digits and - _ . : = only. Change the label's value." $key) }}
+{{- end }}
+{{- if gt (len $tag) 60 }}
+{{- fail (printf "the value of the label %q is too long for a Neutron tag, which takes 60 characters for key, = and value together: for this key the value may be %d characters at most. Shorten the label's value." $key (sub 59 (len $key))) }}
+{{- end }}
+---
+apiVersion: {{ include "openstack-network.kogVersion" $ }}
+kind: NeutronTag
+metadata:
+  name: {{ printf "%s-tag-%s" (include "openstack-network.name" $ | trunc 40 | trimSuffix "-") (sha256sum (printf "networks/%s/%s" $networkId $tag) | trunc 10) }}
+  labels:
+    {{- include "openstack-network.labels" $ | nindent 4 }}
+spec:
+  {{- include "openstack-network.configurationRef" $ | nindent 2 }}
+  resource_type: networks
+  resource_id: {{ $networkId | quote }}
+  tag: {{ $tag | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -7,9 +7,9 @@ enabled: true
 kog:
   resourceGroup: tenant.network.openstack.krateo.io
 
-# Which Neutron provider configuration authenticates the objects. The same name is used for the four configuration
+# Which Neutron provider configuration authenticates the objects. The same name is used for the configuration
 # kinds the chart needs (NeutronNetworkConfiguration, NeutronSubnetConfiguration, NeutronRouterConfiguration and
-# NeutronRouterInterfaceConfiguration), and it is looked up in the namespace named here, not in the composition's own.
+# NeutronRouterInterfaceConfiguration, and NeutronTagConfiguration where tags are written), and it is looked up in the namespace named here, not in the composition's own.
 # The configuration decides which OpenStack project the objects land in; the chart never takes or stores a credential.
 configurationRef:
   name: neutron-config

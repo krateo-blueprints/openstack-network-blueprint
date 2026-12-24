@@ -86,7 +86,7 @@ jobs:
             echo "::error::an object sets metadata.namespace; the composition's namespace must apply"; exit 1
           fi
           # Every object is a kind of the KOG this blueprint is written against, and nothing else.
-          if grep -E '^kind:' render.yaml | grep -vE '^kind: (NeutronNetwork|NeutronSubnet|NeutronRouter|NeutronRouterInterface)$'; then
+          if grep -E '^kind:' render.yaml | grep -vE '^kind: (NeutronNetwork|NeutronSubnet|NeutronRouter|NeutronRouterInterface|NeutronTag)$'; then
             echo "::error::the render holds a kind this blueprint does not ship"; exit 1
           fi
           # No credential in the render: the blueprint takes a reference to the provider configuration, never a secret.
@@ -111,7 +111,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*4 passed, 4 total' <<< "$out" || { echo "::error::expected 4 suites"; exit 1; }
+          grep -q 'Test Suites: .*23 passed, 23 total' <<< "$out" || { echo "::error::expected 23 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
