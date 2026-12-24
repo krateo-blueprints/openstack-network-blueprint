@@ -36,6 +36,16 @@ renders it. The same pattern is used by other Krateo blueprints that chain provi
 An offline render (`helm template`, CI) has no cluster, so `lookup` returns nothing and the render holds only the
 `NeutronNetwork`. The unit tests give `lookup` a fake cluster to cover the rest.
 
+## Tags on the network
+
+A composition's tags are Kubernetes labels. Where the platform lists the tag keys it mirrors (the ConfigMap `krateo-system/cmp-tag-properties`, key `keys`, split at commas, blanks and line breaks), the chart renders one `NeutronTag` per mirrored key the composition carries with a value: `resource_type: networks`, `resource_id` the network's id, `tag: "<key>=<value>"`. They are read with `lookup`, so a plain `helm template` renders none, and none are rendered while the ConfigMap is missing, the composition carries no mirrored key, or the network has no id yet (the next reconcile, once the `NeutronNetwork` has one, renders them).
+
+Only keys in that list are written; ordinary labels such as `app.kubernetes.io/name` never are. A listed key outside the list's own rule (letters, digits, `-` and `_`) is left out and the others are still written: the list belongs to the platform, so a mistake in it never stops an order. A label value Neutron would refuse (a value with other characters, or one that makes the tag longer than 60 characters) stops the render with a sentence naming the label and how to fix it, because the composition's owner can.
+
+A tag set by hand on the network with the same name is taken over by the platform and removed with the network.
+
+The chart writes no tag until the first Neutron KOG release that serves `NeutronTag` is recorded in `openstack-network.tagKogMin` (`templates/_helpers.tpl`); the constant is empty today.
+
 ## The external network
 
 A router's gateway names the external network by UUID. A tenant knows its name, so the chart resolves it:

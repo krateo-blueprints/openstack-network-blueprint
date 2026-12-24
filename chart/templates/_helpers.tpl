@@ -64,3 +64,12 @@ configurationRef:
 {{- end -}}
 {{- dict "id" $id "resolved" (ne $id "") | toJson -}}
 {{- end -}}
+
+{{- /* The oldest openstack-nova-operator-kog (neutron) that serves the NeutronTag kind, as the chart of that KOG
+       numbers it. OPEN: empty until the kind has been proved against a real OpenStack. While it is empty the chart
+       writes no tag at all, so a platform whose KOG does not serve the kind is never sent an object it cannot store.
+       It is a constant of this chart, not a value: a tenant cannot set it. The only other way to switch the tags
+       on is global.tagKogMin, which Krateo replaces on every render, so it exists for the chart's own tests. */ -}}
+{{- define "openstack-network.tagKogMin" -}}
+{{- /* set this to the first KOG version that serves NeutronTag */ -}}
+{{- end -}}
