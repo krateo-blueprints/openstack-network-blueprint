@@ -1,3 +1,4 @@
+{{- /* The cut at 46 is safe: the release name is "<composition name>-" plus 8 characters and Helm allows at most 53, so the composition name (at most 44 characters, unique in its namespace) is always kept whole. */ -}}
 {{- define "openstack-network.name" -}}
 {{- .Release.Name | trunc 46 | trimSuffix "-" -}}
 {{- end -}}
