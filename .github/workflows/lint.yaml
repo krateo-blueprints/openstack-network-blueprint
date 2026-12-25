@@ -124,3 +124,17 @@ jobs:
           set -euo pipefail
           python3 -I hack/check_retracted_versions.py --self-test
           python3 -I hack/check_retracted_versions.py
+
+      # The ConfigMaps the chart reads from the platform namespace are named by this chart, never by a value: the
+      # binding by the release's own namespace, the others by a literal. A form value that reached the name of a
+      # lookup could point a render at another tenant's binding. The check runs on a planted bad line first and must
+      # refuse it before it is allowed to pass the real templates.
+      - name: ConfigMap lookups are named by the chart, never by a value
+        run: |
+          set -euo pipefail
+          bad() { grep -E 'lookup "v1" "ConfigMap"' "$@" | grep -E '\.Values|\$\.Values|\.Release\.Name|\.Chart\.|\.Capabilities' || true; }
+          planted=$(mktemp); echo '{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Values.something) -}}' > "$planted"
+          [ -n "$(bad "$planted")" ] || { echo "::error::the check does not catch a planted lookup named by a value"; exit 1; }
+          [ -z "$(bad chart/templates/*)" ] || { echo "::error::a ConfigMap lookup is named by a value:"; bad chart/templates/*; exit 1; }
+          n=$(grep -hE 'lookup "v1" "ConfigMap" "krateo-system" \(printf "project-binding-%s" \.Release\.Namespace\)' chart/templates/* | wc -l)
+          [ "$n" -eq 1 ] || { echo "::error::expected exactly one binding lookup named by .Release.Namespace, found $n"; exit 1; }
