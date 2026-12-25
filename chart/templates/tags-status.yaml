@@ -8,7 +8,7 @@ object" can be told apart from the three things it can mean. data.state is one o
 data.message is one sentence for the person, and empty unless the state is not-served.
 
 The conditions are the ones of tag-properties.yaml (same list, same labels, same rule for a key), read the same way
-and from the same place; the composition's own name is the prefix of the object's name.
+and from the same place. The object is named <release name>-tags and carries the composition's UID in the label krateo.io/composition-id.
 */ -}}
 {{- if .Values.enabled }}
 {{- $g := .Values.global }}
