@@ -11,6 +11,10 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: the operator for the tenant group
+
+usage.md now has a complete example. It names every kind of the operator, because a kind that is left out goes to the platform's own group.
+
 ## Unreleased: tags on the network
 
 `templates/tag-properties.yaml` renders one `NeutronTag` per mirrored tag the composition carries (see overview). Written only where the platform serves the `NeutronTag` kind (Neutron KOG provider 0.6.0 or later).
