@@ -1,4 +1,4 @@
-suite: tags status: requested, the kind is served
+suite: tags status, requested, the kind is served
 templates:
   - templates/tags-status.yaml
 release:
@@ -37,7 +37,7 @@ tests:
       - equal: {path: data.message, value: ""}
 
 ---
-suite: tags status: not-served, tags are set but the kind is not served
+suite: tags status, not-served, tags are set but the kind is not served
 templates:
   - templates/tags-status.yaml
 release:
@@ -76,7 +76,7 @@ tests:
       - equal: {path: data.message, value: "Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated."}
 
 ---
-suite: tags status: none, no mirrored key carries a value
+suite: tags status, none, no mirrored key carries a value
 templates:
   - templates/tags-status.yaml
 release:
@@ -115,7 +115,7 @@ tests:
       - equal: {path: data.message, value: ""}
 
 ---
-suite: tags status: none, the platform lists no key (and the kind is not served)
+suite: tags status, none, the platform lists no key (and the kind is not served)
 templates:
   - templates/tags-status.yaml
 release:
@@ -149,7 +149,7 @@ tests:
       - equal: {path: data.message, value: ""}
 
 ---
-suite: tags status: none, a listed key outside the key rule is left out
+suite: tags status, none, a listed key outside the key rule is left out
 templates:
   - templates/tags-status.yaml
 release:
