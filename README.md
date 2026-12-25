@@ -74,3 +74,7 @@ helm lint --strict "$(hack/stamp.sh)" --set network.name=example-net
 the published chart version, stamped into `Chart.yaml` and the CompositionDefinition. See [docs/release.md](docs/release.md).
 
 Licensed under the Apache License 2.0.
+
+## Which project
+
+The platform assigns the project of a namespace; the application does not choose it. Set the project binding before the first network or volume is created. One that already exists under another configuration keeps running, but can't be changed any more: the render stops with "this network already exists in the project it was created in; it can't be moved to another project". Create it again in the assigned project and delete the old one.
