@@ -139,6 +139,57 @@ tests:
           errorPattern: 'names no provider configuration'
 
 ---
+suite: project binding, a binding with no data at all stops, the fallback does not apply to it
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+tests:
+  - it: a binding with no data at all stops, the fallback does not apply to it
+    asserts:
+      - failedTemplate:
+          errorPattern: 'names no provider configuration'
+
+---
+suite: project binding, a binding with no data stops also with the fallback allowed explicitly
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data:
+        fallbackToDefault: "true"
+tests:
+  - it: a binding with no data stops also with the fallback allowed explicitly
+    asserts:
+      - failedTemplate:
+          errorPattern: 'names no provider configuration'
+
+---
 suite: project binding, no binding, a value that is not the default stops while the fallback lasts
 templates:
   - templates/network.yaml

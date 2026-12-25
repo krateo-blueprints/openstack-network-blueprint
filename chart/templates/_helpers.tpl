@@ -20,9 +20,23 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
        (router.externalNetwork.resourceGroup). Only ever READ. */ -}}
 {{- define "openstack-network.externalKogVersion" -}}{{ .Values.router.externalNetwork.resourceGroup }}/v2-0{{- end -}}
 
+{{- /* An object that already exists stays in the project it was created in: when the configuration this render assigns is not the one
+       the live NeutronNetwork carries (read by its own name, in the release namespace), the render stops. A render with no cluster finds no
+       object and goes on. */ -}}
+{{- define "openstack-network.sameProject" -}}
+{{- $want := (include "openstack-network.configurationRef" .) | fromYaml -}}
+{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" .Release.Namespace (include "openstack-network.name" .) -}}
+{{- if and $live (hasKey $live "spec") (hasKey $live.spec "configurationRef") -}}
+{{- $have := $live.spec.configurationRef -}}
+{{- if or (ne ($have.name | default "") $want.configurationRef.name) (ne ($have.namespace | default "krateo-system") $want.configurationRef.namespace) -}}
+{{- fail "this network already exists in the project it was created in; it can't be moved to another project" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- /* Which provider configuration authenticates the objects, and so which OpenStack project they land in. The person does not choose it:
        the platform decides it from the namespace the application is in, by one named object in krateo-system,
-       project-binding-<namespace> (a ConfigMap tenants can neither write nor name). The namespace is .Release.Namespace, never a value.
+       project-binding-<namespace> (a ConfigMap the platform writes). The namespace is .Release.Namespace, never a value.
        The configurationRef values stay for applications that already carry them: today's default is accepted; any other value that
        is not what the binding assigns stops the render. With no binding the default is used only while the platform's own switch
        (cmp-project-binding-settings, fallbackToDefault) is not "false"; otherwise the render stops. A render with no cluster
@@ -35,9 +49,9 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
 {{- $fallback := true -}}
 {{- if and $s $s.data (eq (get $s.data "fallbackToDefault" | default "" | toString) "false") -}}{{- $fallback = false -}}{{- end -}}
 {{- $name := "" -}}{{- $ns := "" -}}
-{{- if and $b $b.data -}}
-{{- $name = get $b.data "neutronConfiguration" | default "" | toString -}}
-{{- $ns = get $b.data "configurationNamespace" | default "krateo-system" | toString -}}
+{{- if $b -}}
+{{- $name = get ($b.data | default dict) "neutronConfiguration" | default "" | toString -}}
+{{- $ns = get ($b.data | default dict) "configurationNamespace" | default "krateo-system" | toString -}}
 {{- if not $name -}}{{- fail "the project set up for this namespace names no provider configuration for this kind of object" -}}{{- end -}}
 {{- if and (not $isDefault) (or (ne $v.name $name) (ne $v.namespace $ns)) -}}{{- fail "configurationRef names a provider configuration other than the one the platform assigned to this namespace; remove it or leave the default" -}}{{- end -}}
 {{- else if $fallback -}}

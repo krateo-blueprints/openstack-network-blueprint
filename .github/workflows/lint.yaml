@@ -111,7 +111,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*39 passed, 39 total' <<< "$out" || { echo "::error::expected 39 suites"; exit 1; }
+          grep -q 'Test Suites: .*47 passed, 47 total' <<< "$out" || { echo "::error::expected 47 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
@@ -125,16 +125,23 @@ jobs:
           python3 -I hack/check_retracted_versions.py --self-test
           python3 -I hack/check_retracted_versions.py
 
-      # The ConfigMaps the chart reads from the platform namespace are named by this chart, never by a value: the
-      # binding by the release's own namespace, the others by a literal. A form value that reached the name of a
-      # lookup could point a render at another tenant's binding. The check runs on a planted bad line first and must
-      # refuse it before it is allowed to pass the real templates.
-      - name: ConfigMap lookups are named by the chart, never by a value
+      # The ConfigMaps the chart reads from the platform namespace are named by this chart. Every template line that calls
+      # `lookup` must be one of the listed lines; the check first refuses planted lines, then reads the templates.
+      - name: lookups are exactly the listed lines
         run: |
           set -euo pipefail
-          bad() { grep -E 'lookup "v1" "ConfigMap"' "$@" | grep -E '\.Values|\$\.Values|\.Release\.Name([^a-z]|$)|\.Chart\.|\.Capabilities' || true; }
-          planted=$(mktemp); echo '{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Values.something) -}}' > "$planted"
-          [ -n "$(bad "$planted")" ] || { echo "::error::the check does not catch a planted lookup named by a value"; exit 1; }
-          [ -z "$(bad chart/templates/*)" ] || { echo "::error::a ConfigMap lookup is named by a value:"; bad chart/templates/*; exit 1; }
-          n=$(grep -hE 'lookup "v1" "ConfigMap" "krateo-system" \(printf "project-binding-%s" \.Release\.Namespace\)' chart/templates/* | wc -l)
-          [ "$n" -eq 1 ] || { echo "::error::expected exactly one binding lookup named by .Release.Namespace, found $n"; exit 1; }
+          python3 -I hack/check-lookups.py --self-test
+          python3 -I hack/check-lookups.py chart/templates
+
+      # An object that exists keeps its project. The suite that proves it must also be able to fail: with the comparison taken out of
+      # the chart it has to go red.
+      - name: the same-project suite fails without the comparison
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/mutant && cp -r "$STAMPED" /tmp/mutant
+          sed -i '/include "openstack-network.sameProject"/d' /tmp/mutant/templates/*.yaml
+          ! grep -q 'openstack-network.sameProject" \.' /tmp/mutant/templates/*.yaml
+          if helm unittest -f 'tests/same_project_test.yaml' /tmp/mutant > /tmp/mutant.out 2>&1; then
+            echo "::error::the same-project suite passed with the comparison removed"; exit 1
+          fi
+          grep -q 'already exists in the project it was created in' /tmp/mutant.out

@@ -1,0 +1,166 @@
+suite: same project, the live object carries what the binding assigns, the render goes on
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec:
+        configurationRef: {name: project-a-cfg, namespace: krateo-system}
+tests:
+  - it: the live object carries what the binding assigns, the render goes on
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^project-a-cfg$'}
+
+---
+suite: same project, the live object carries another configuration than the binding assigns, the render stops
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec:
+        configurationRef: {name: neutron-config, namespace: krateo-system}
+tests:
+  - it: the live object carries another configuration than the binding assigns, the render stops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'already exists in the project it was created in'
+
+---
+suite: same project, the live object carries the same name in another namespace, the render stops
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec:
+        configurationRef: {name: project-a-cfg, namespace: other-ns}
+tests:
+  - it: the live object carries the same name in another namespace, the render stops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'already exists in the project it was created in'
+
+---
+suite: same project, no live object yet, the binding is used
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+tests:
+  - it: no live object yet, the binding is used
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^project-a-cfg$'}
+
+---
+suite: same project, a live object with the default and no binding, nothing changed, the render goes on
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec:
+        configurationRef: {name: neutron-config, namespace: krateo-system}
+tests:
+  - it: a live object with the default and no binding, nothing changed, the render goes on
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^neutron-config$'}
+
+---
+suite: same project, a live object under the default that a binding now assigns elsewhere stops (an application created before the binding)
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-b-cfg"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec:
+        configurationRef: {name: neutron-config, namespace: krateo-system}
+tests:
+  - it: a live object under the default that a binding now assigns elsewhere stops (an application created before the binding)
+    asserts:
+      - failedTemplate:
+          errorPattern: 'already exists in the project it was created in'
+

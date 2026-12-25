@@ -1,4 +1,5 @@
 {{- if .Values.enabled }}
+{{- include "openstack-network.sameProject" . }}
 apiVersion: {{ include "openstack-network.kogVersion" . }}
 kind: NeutronNetwork
 metadata:
