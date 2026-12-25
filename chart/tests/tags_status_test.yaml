@@ -1,0 +1,188 @@
+suite: tags status: requested, the kind is served
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing,owner"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100, unrelated: x}}
+tests:
+  - it: says requested
+    asserts:
+      - hasDocuments: {count: 1}
+      - isKind: {of: ConfigMap}
+      - equal: {path: metadata.name, value: shop-tags}
+      - equal: {path: data.state, value: requested}
+      - equal: {path: data.message, value: ""}
+
+---
+suite: tags status: not-served, tags are set but the kind is not served
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - v1
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing,owner"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100}}
+tests:
+  - it: says not-served
+    asserts:
+      - hasDocuments: {count: 1}
+      - isKind: {of: ConfigMap}
+      - equal: {path: metadata.name, value: shop-tags}
+      - equal: {path: data.state, value: not-served}
+      - equal: {path: data.message, value: "Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated."}
+
+---
+suite: tags status: none, no mirrored key carries a value
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing,owner"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: "", unrelated: x}}
+tests:
+  - it: says none
+    asserts:
+      - hasDocuments: {count: 1}
+      - isKind: {of: ConfigMap}
+      - equal: {path: metadata.name, value: shop-tags}
+      - equal: {path: data.state, value: none}
+      - equal: {path: data.message, value: ""}
+
+---
+suite: tags status: none, the platform lists no key (and the kind is not served)
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - v1
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+  objects:
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {billing: b-100}}
+tests:
+  - it: says none
+    asserts:
+      - hasDocuments: {count: 1}
+      - isKind: {of: ConfigMap}
+      - equal: {path: metadata.name, value: shop-tags}
+      - equal: {path: data.state, value: none}
+      - equal: {path: data.message, value: ""}
+
+---
+suite: tags status: none, a listed key outside the key rule is left out
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "bad key!"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata: {name: shop, namespace: dev-team, labels: {"bad key!": v}}
+tests:
+  - it: says none
+    asserts:
+      - hasDocuments: {count: 1}
+      - isKind: {of: ConfigMap}
+      - equal: {path: metadata.name, value: shop-tags}
+      - equal: {path: data.state, value: none}
+      - equal: {path: data.message, value: ""}
