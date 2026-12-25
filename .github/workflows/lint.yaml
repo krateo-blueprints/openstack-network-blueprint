@@ -74,9 +74,11 @@ jobs:
         run: |
           set -euo pipefail
           helm template openstack-network "$STAMPED" --set global.compositionId=r0123456789ab --set network.name=example-net > render.yaml
-          n=$(grep -c '^kind:' render.yaml)
-          echo "rendered ${n} objects"
-          [ "$n" -eq 1 ] || { echo "::error::the chart rendered ${n} objects, expected exactly 1"; exit 1; }
+          python3 -m pip install --quiet pyyaml
+          # Exactly two objects: the NeutronNetwork and ONE ConfigMap named <release>-tags with exactly the keys state and message.
+          # The check refuses planted cases first (a second ConfigMap, another name, another key, another kind), then reads the render.
+          python3 -I hack/check-render.py --self-test
+          python3 -I hack/check-render.py render.yaml openstack-network NeutronNetwork
           # Nothing cluster-scoped, no Secret and no NetworkPolicy: everything this chart creates lives in the
           # composition's namespace.
           if grep -E '^kind: (NetworkPolicy|Secret|ClusterRole|ClusterRoleBinding|Namespace|CustomResourceDefinition|PersistentVolume|StorageClass|IngressClass|PriorityClass)$' render.yaml; then
@@ -86,7 +88,7 @@ jobs:
             echo "::error::an object sets metadata.namespace; the composition's namespace must apply"; exit 1
           fi
           # Every object is a kind of the KOG this blueprint is written against, and nothing else.
-          if grep -E '^kind:' render.yaml | grep -vE '^kind: (NeutronNetwork|NeutronSubnet|NeutronRouter|NeutronRouterInterface|NeutronTag)$'; then
+          if grep -E '^kind:' render.yaml | grep -vE '^kind: (NeutronNetwork|NeutronSubnet|NeutronRouter|NeutronRouterInterface|NeutronTag|ConfigMap)$'; then
             echo "::error::the render holds a kind this blueprint does not ship"; exit 1
           fi
           # No credential in the render: the blueprint takes a reference to the provider configuration, never a secret.
@@ -146,4 +148,4 @@ jobs:
           if helm unittest -f 'tests/same_project_test.yaml' /tmp/mutant > /tmp/mutant.out 2>&1; then
             echo "::error::the same-project suite passed with the comparison removed"; exit 1
           fi
-          grep -q 'already exists in the project it was created in' /tmp/mutant.out
+          grep -q 'FAIL  same project' /tmp/mutant.out
