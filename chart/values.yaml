@@ -29,10 +29,11 @@ router:
   externalNetwork:
     # The OpenStack name of the external network. Required when the router is enabled, unless id is given.
     name: ""
-    # The namespace holding the NeutronNetwork object that declares that external network.
+    # The namespace holding the NeutronNetwork object that declares that external network. Leave the default where the platform
+    # sets it (ConfigMap krateo-system/cmp-project-binding-settings, key externalNetworkNamespace).
     namespace: krateo-system
     # The API group that NeutronNetwork object is in: the platform instance's (default group), not the tenant one.
-    # The chart only READS it, to resolve the network's UUID from its status.
+    # The chart only READS it, to resolve the network's UUID from its status. The platform may set it (key externalNetworkGroup).
     resourceGroup: network.openstack.krateo.io
     # Optional. The external network's UUID, when the name cannot be resolved from a NeutronNetwork object.
     id: ""

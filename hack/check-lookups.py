@@ -14,7 +14,7 @@ import pathlib, re, sys
 ALLOWED = {
     '{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Release.Namespace) -}}',
     '{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}',
-    '{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $en.namespace "" -}}',
+    '{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $place.namespace "" -}}',
     '{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" .Release.Namespace (include "openstack-network.name" .) -}}',
     '{{- $obj := lookup (include "openstack-network.kogVersion" .root) .kind .root.Release.Namespace .objectName -}}',
     '{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}',

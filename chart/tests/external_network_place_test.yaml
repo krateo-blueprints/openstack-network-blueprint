@@ -1,0 +1,52 @@
+suite: the platform says where external networks are declared
+templates:
+  - templates/router.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  router.enabled: true
+  router.externalNetwork.name: public
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "networks.example/v2-0/NeutronNetwork": {gvr: {group: networks.example, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data: {externalNetworkNamespace: networks-ns, externalNetworkGroup: networks.example}
+    - apiVersion: networks.example/v2-0
+      kind: NeutronNetwork
+      metadata: {name: public-net, namespace: networks-ns}
+      spec: {network: {name: public}}
+      status: {network: {id: aaaaaaaa-0000-0000-0000-000000000001}}
+    - apiVersion: network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: public-net, namespace: krateo-system}
+      spec: {network: {name: public}}
+      status: {network: {id: bbbbbbbb-0000-0000-0000-000000000002}}
+tests:
+  - it: the platform's namespace and group are used with the default values
+    asserts:
+      - equal: {path: spec.router.external_gateway_info.network_id, value: aaaaaaaa-0000-0000-0000-000000000001}
+  - it: repeating the platform's values is accepted
+    set:
+      router.externalNetwork.namespace: networks-ns
+      router.externalNetwork.resourceGroup: networks.example
+    asserts:
+      - equal: {path: spec.router.external_gateway_info.network_id, value: aaaaaaaa-0000-0000-0000-000000000001}
+  - it: another namespace stops the render
+    set:
+      router.externalNetwork.namespace: other-ns
+    asserts:
+      - failedTemplate:
+          errorPattern: 'router.externalNetwork.namespace differs'
+  - it: another group stops the render
+    set:
+      router.externalNetwork.resourceGroup: other.example
+    asserts:
+      - failedTemplate:
+          errorPattern: 'router.externalNetwork.resourceGroup differs'
