@@ -15,7 +15,30 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
 
 {{- /* The served version of the Neutron KOG's kinds (openstack-neutron-operator-kog, OpenAPI document version 2.0), in
        the API group of the KOG instance that creates this composition's own objects (kog.resourceGroup). */ -}}
-{{- define "openstack-network.kogVersion" -}}{{ .Values.kog.resourceGroup }}/v2-0{{- end -}}
+{{- define "openstack-network.kogVersion" -}}{{ include "openstack-network.kogGroup" . }}/v2-0{{- end -}}
+
+{{- /* The API group of this composition's own objects. Where the platform says so (cmp-project-binding-settings, key
+       kogResourceGroup), that is the group: kog.resourceGroup stays at the default or repeats it, and any other value stops the render.
+       An object that already exists is not moved: when the platform's group differs from the one that holds this composition's
+       NeutronNetwork (the default group or the value's), the render stops. Without the key the value is in charge, as before. */ -}}
+{{- define "openstack-network.kogGroup" -}}
+{{- $v := .Values.kog.resourceGroup -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $p := "" -}}
+{{- if and $s $s.data -}}{{- $p = get $s.data "kogResourceGroup" | default "" | toString -}}{{- end -}}
+{{- if not $p -}}
+{{- $v -}}
+{{- else -}}
+{{- if and (ne $v "tenant.network.openstack.krateo.io") (ne $v $p) -}}{{- fail "kog.resourceGroup names an API group other than the one the platform set; remove it or leave the default" -}}{{- end -}}
+{{- range $g := list "tenant.network.openstack.krateo.io" $v | uniq -}}
+{{- if and (ne $g $p) ($.Capabilities.APIVersions.Has (printf "%s/v2-0/NeutronNetwork" $g)) -}}
+{{- $old := lookup (printf "%s/v2-0" $g) "NeutronNetwork" $.Release.Namespace (include "openstack-network.name" $) -}}
+{{- if $old -}}{{- fail "this network already exists in another API group; it can't be moved" -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $p -}}
+{{- end -}}
+{{- end -}}
 
 {{- /* The same version in the group of the platform instance, where an administrator declares the external network
        (router.externalNetwork.resourceGroup). Only ever READ. */ -}}

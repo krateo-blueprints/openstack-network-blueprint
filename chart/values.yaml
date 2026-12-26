@@ -4,6 +4,7 @@ enabled: true
 # The API group of the Neutron KOG instance that creates this composition's own objects: the tenant instance, which
 # authenticates as the tenant project's service user. The platform instance keeps the default group
 # network.openstack.krateo.io with an admin credential and is used only to read the external network (see router).
+# Where the platform sets it (ConfigMap krateo-system/cmp-project-binding-settings, key kogResourceGroup), leave the default.
 kog:
   resourceGroup: tenant.network.openstack.krateo.io
 

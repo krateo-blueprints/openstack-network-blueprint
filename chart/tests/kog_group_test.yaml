@@ -1,0 +1,62 @@
+suite: the platform says which API group the composition's objects are in
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data: {kogResourceGroup: team.network.example}
+tests:
+  - it: the platform's group is used with the default value
+    asserts:
+      - equal: {path: apiVersion, value: team.network.example/v2-0}
+  - it: repeating the platform's value is accepted
+    set:
+      kog.resourceGroup: team.network.example
+    asserts:
+      - equal: {path: apiVersion, value: team.network.example/v2-0}
+  - it: another group stops the render
+    set:
+      kog.resourceGroup: other.network.example
+    asserts:
+      - failedTemplate:
+          errorPattern: 'kog.resourceGroup names an API group other than'
+---
+suite: an existing network is not moved to another API group
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronNetwork
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data: {kogResourceGroup: team.network.example}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      spec: {network: {name: demo-net}}
+tests:
+  - it: the render stops instead of moving it
+    asserts:
+      - failedTemplate:
+          errorPattern: 'already exists in another API group'
