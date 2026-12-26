@@ -1,0 +1,287 @@
+suite: project binding, no cluster objects, the default is used
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+tests:
+  - it: no cluster objects, the default is used
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^neutron-config$'}
+      - matchRegex: {path: 'spec.configurationRef.namespace', pattern: '^krateo-system$'}
+
+---
+suite: project binding, a binding assigns the configuration of the namespace
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+tests:
+  - it: a binding assigns the configuration of the namespace
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^project-a-cfg$'}
+      - matchRegex: {path: 'spec.configurationRef.namespace', pattern: '^krateo-system$'}
+
+---
+suite: project binding, a binding in its own namespace of configurations
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+        configurationNamespace: "dev-team"
+tests:
+  - it: a binding in its own namespace of configurations
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^project-a-cfg$'}
+      - matchRegex: {path: 'spec.configurationRef.namespace', pattern: '^dev-team$'}
+
+---
+suite: project binding, a stored application that names exactly what the binding assigns is accepted
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  configurationRef.name: project-a-cfg
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+tests:
+  - it: a stored application that names exactly what the binding assigns is accepted
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^project-a-cfg$'}
+      - matchRegex: {path: 'spec.configurationRef.namespace', pattern: '^krateo-system$'}
+
+---
+suite: project binding, a stored application that names something else than the binding stops
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  configurationRef.name: other-cfg
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-a-cfg"
+tests:
+  - it: a stored application that names something else than the binding stops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'other than the one the platform assigned'
+
+---
+suite: project binding, a binding that names no configuration for this kind stops
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+        unrelated: "x"
+tests:
+  - it: a binding that names no configuration for this kind stops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'names no provider configuration'
+
+---
+suite: project binding, a binding with no data at all stops, the fallback does not apply to it
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+tests:
+  - it: a binding with no data at all stops, the fallback does not apply to it
+    asserts:
+      - failedTemplate:
+          errorPattern: 'names no provider configuration'
+
+---
+suite: project binding, a binding with no data stops also with the fallback allowed explicitly
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-dev-team, namespace: krateo-system}
+      data:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data:
+        fallbackToDefault: "true"
+tests:
+  - it: a binding with no data stops also with the fallback allowed explicitly
+    asserts:
+      - failedTemplate:
+          errorPattern: 'names no provider configuration'
+
+---
+suite: project binding, no binding, a value that is not the default stops while the fallback lasts
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  configurationRef.name: other-cfg
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+tests:
+  - it: no binding, a value that is not the default stops while the fallback lasts
+    asserts:
+      - failedTemplate:
+          errorPattern: 'has no project set up'
+
+---
+suite: project binding, no binding and the fallback switched off stops
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data:
+        fallbackToDefault: "false"
+tests:
+  - it: no binding and the fallback switched off stops
+    asserts:
+      - failedTemplate:
+          errorPattern: 'no project is set up for this namespace'
+
+---
+suite: project binding, another namespaces binding is never used
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: project-binding-other-team, namespace: krateo-system}
+      data:
+        neutronConfiguration: "project-b-cfg"
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data:
+        fallbackToDefault: "false"
+tests:
+  - it: another namespaces binding is never used
+    asserts:
+      - failedTemplate:
+          errorPattern: 'no project is set up for this namespace'
+
+---
+suite: project binding, no binding, fallback explicitly on, the default is used
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-project-binding-settings, namespace: krateo-system}
+      data:
+        fallbackToDefault: "true"
+tests:
+  - it: no binding, fallback explicitly on, the default is used
+    asserts:
+      - matchRegex: {path: 'spec.configurationRef.name', pattern: '^neutron-config$'}
+      - matchRegex: {path: 'spec.configurationRef.namespace', pattern: '^krateo-system$'}
+

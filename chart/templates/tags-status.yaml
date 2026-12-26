@@ -1,0 +1,41 @@
+{{- /*
+One small ConfigMap, always rendered, that says what became of the tags set on this composition, so that "no tag
+object" can be told apart from the three things it can mean. data.state is one of:
+  requested   tags are set on the composition and the platform serves the kind that writes them: the tag objects are
+              requested from the provider (the objects themselves show whether they arrived);
+  not-served  tags are set, but the platform does not serve that kind, so they stay on this object only;
+  none        no tag is set (no mirrored key is carried with a value, or the platform lists none).
+data.message is one sentence for the person, and empty unless the state is not-served.
+
+The conditions are the ones of tag-properties.yaml (same list, same labels, same rule for a key), read the same way
+and from the same place. The object is named <release name>-tags and carries the composition's UID in the label krateo.io/composition-id.
+*/ -}}
+{{- if .Values.enabled }}
+{{- $g := .Values.global }}
+{{- $served := .Capabilities.APIVersions.Has (printf "%s/NeutronTag" (include "openstack-network.kogVersion" .)) }}
+{{- $keys := list }}
+{{- $labels := dict }}
+{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}
+{{- if and $cm (hasKey $cm "data") (hasKey $cm.data "keys") }}
+{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact | uniq }}
+{{- end }}
+{{- if and $keys $g.compositionApiVersion $g.compositionKind $g.compositionName (eq ($g.compositionNamespace | default "") $.Release.Namespace) }}
+{{- $self := lookup $g.compositionApiVersion $g.compositionKind $.Release.Namespace $g.compositionName }}
+{{- if and $self (hasKey $self "metadata") (hasKey $self.metadata "labels") }}{{ $labels = $self.metadata.labels }}{{ end }}
+{{- end }}
+{{- $wanted := false }}
+{{- range $key := $keys }}
+{{- if and (get $labels $key | default "") (regexMatch "^[A-Za-z0-9_-]+$" $key) }}{{ $wanted = true }}{{ end }}
+{{- end }}
+{{- $state := "none" }}
+{{- if $wanted }}{{ $state = ternary "requested" "not-served" $served }}{{ end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-tags" (include "openstack-network.name" . | trunc 57 | trimSuffix "-") }}
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+data:
+  state: {{ $state | quote }}
+  message: {{ ternary "Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated." "" (eq $state "not-served") | quote }}
+{{- end }}

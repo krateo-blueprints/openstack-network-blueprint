@@ -65,3 +65,5 @@ attachments have no update in the provider: a change of CIDR or of the router af
 not-up-to-date condition on the object and sends nothing. Delete and recreate the composition to change them.
 Deleting the composition removes the interface, the router, the subnet and the network; the router and network
 deletions retry until the objects they depend on are gone.
+
+Whether the tags were taken up is always visible: the chart renders a small ConfigMap `<release name>-tags` (the Helm release's name, which is the composition's name with a short ending from its UID; find it by the label `krateo.io/composition-id`, whose value is the composition's UID) whose `state` is `requested` (tags are set and the platform serves the `NeutronTag` kind, so the tag objects are requested from the provider; the objects themselves show whether they arrived), `not-served` (tags are set but the kind is not served, for instance a provider older than the one that has it, or one whose `NeutronTag` kind sits in another API group than `kog.resourceGroup`) or `none` (no tag is set). `message` is one sentence for the person and is empty unless the state is `not-served`.

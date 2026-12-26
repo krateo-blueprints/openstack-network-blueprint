@@ -33,7 +33,7 @@
     "configurationRef": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The Neutron KOG provider configuration that authenticates the objects, and so decides the OpenStack project they land in. The same name is used for the four configuration kinds the chart needs. Leave the default on a Krateo child platform.",
+      "description": "Set by the platform from the namespace the application is in; do not set it. The default is accepted and changes nothing. Any other value that is not what the platform assigned to this namespace stops the render.",
       "properties": {
         "name": {
           "type": "string",

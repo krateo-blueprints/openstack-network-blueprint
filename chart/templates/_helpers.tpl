@@ -1,3 +1,4 @@
+{{- /* The cut at 46 is safe: the release name is "<composition name>-" plus 8 characters and Helm allows at most 53, so the composition name (at most 44 characters, unique in its namespace) is always kept whole. */ -}}
 {{- define "openstack-network.name" -}}
 {{- .Release.Name | trunc 46 | trimSuffix "-" -}}
 {{- end -}}
@@ -20,11 +21,51 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
        (router.externalNetwork.resourceGroup). Only ever READ. */ -}}
 {{- define "openstack-network.externalKogVersion" -}}{{ .Values.router.externalNetwork.resourceGroup }}/v2-0{{- end -}}
 
-{{- define "openstack-network.configurationRef" -}}
-configurationRef:
-  name: {{ .Values.configurationRef.name | quote }}
-  namespace: {{ .Values.configurationRef.namespace | quote }}
+{{- /* An object that already exists stays in the project it was created in: when the configuration this render assigns is not the one
+       the live NeutronNetwork carries (read by its own name, in the release namespace), the render stops. A render with no cluster finds no
+       object and goes on. */ -}}
+{{- define "openstack-network.sameProject" -}}
+{{- $want := (include "openstack-network.configurationRef" .) | fromYaml -}}
+{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" .Release.Namespace (include "openstack-network.name" .) -}}
+{{- if and $live (hasKey $live "spec") (hasKey $live.spec "configurationRef") -}}
+{{- $have := $live.spec.configurationRef -}}
+{{- if or (ne ($have.name | default "") $want.configurationRef.name) (ne ($have.namespace | default "krateo-system") $want.configurationRef.namespace) -}}
+{{- fail "this network already exists in the project it was created in; it can't be moved to another project" -}}
 {{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- /* Which provider configuration authenticates the objects, and so which OpenStack project they land in. The person does not choose it:
+       the platform decides it from the namespace the application is in, by one named object in krateo-system,
+       project-binding-<namespace> (a ConfigMap the platform writes). The namespace is .Release.Namespace, never a value.
+       The configurationRef values stay for applications that already carry them: today's default is accepted; any other value that
+       is not what the binding assigns stops the render. With no binding the default is used only while the platform's own switch
+       (cmp-project-binding-settings, fallbackToDefault) is not "false"; otherwise the render stops. A render with no cluster
+       (helm template, CI) finds no object and behaves as the fallback. The binding is read by name (one object), never listed. */ -}}
+{{- define "openstack-network.configurationRef" -}}
+{{- $v := .Values.configurationRef -}}
+{{- $isDefault := and (eq $v.name "neutron-config") (eq $v.namespace "krateo-system") -}}
+{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Release.Namespace) -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $fallback := true -}}
+{{- if and $s $s.data (eq (get $s.data "fallbackToDefault" | default "" | toString) "false") -}}{{- $fallback = false -}}{{- end -}}
+{{- $name := "" -}}{{- $ns := "" -}}
+{{- if $b -}}
+{{- $name = get ($b.data | default dict) "neutronConfiguration" | default "" | toString -}}
+{{- $ns = get ($b.data | default dict) "configurationNamespace" | default "krateo-system" | toString -}}
+{{- if not $name -}}{{- fail "the project set up for this namespace names no provider configuration for this kind of object" -}}{{- end -}}
+{{- if and (not $isDefault) (or (ne $v.name $name) (ne $v.namespace $ns)) -}}{{- fail "configurationRef names a provider configuration other than the one the platform assigned to this namespace; remove it or leave the default" -}}{{- end -}}
+{{- else if $fallback -}}
+{{- if not $isDefault -}}{{- fail "configurationRef names a provider configuration, and this namespace has no project set up; leave the default" -}}{{- end -}}
+{{- $name = $v.name -}}{{- $ns = $v.namespace -}}
+{{- else -}}
+{{- fail "no project is set up for this namespace" -}}
+{{- end -}}
+configurationRef:
+  name: {{ $name | quote }}
+  namespace: {{ $ns | quote }}
+{{- end -}}
+
 
 {{- /* The id the cloud assigned to one of this composition's own objects, read from the object's status, or "" while
        the object does not exist or has no id yet. Arguments: root context, kind, object name, status key (the
