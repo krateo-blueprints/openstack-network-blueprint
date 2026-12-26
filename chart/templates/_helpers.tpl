@@ -15,11 +15,56 @@ krateo.io/composition-id: {{ .Values.global.compositionId | default "" | quote }
 
 {{- /* The served version of the Neutron KOG's kinds (openstack-neutron-operator-kog, OpenAPI document version 2.0), in
        the API group of the KOG instance that creates this composition's own objects (kog.resourceGroup). */ -}}
-{{- define "openstack-network.kogVersion" -}}{{ .Values.kog.resourceGroup }}/v2-0{{- end -}}
+{{- define "openstack-network.kogVersion" -}}{{ include "openstack-network.kogGroup" . }}/v2-0{{- end -}}
+
+{{- /* The API group of this composition's own objects. Where the platform says so (cmp-project-binding-settings, key
+       kogResourceGroup), that is the group: kog.resourceGroup stays at the default or repeats it, and any other value stops the render.
+       An object that already exists is not moved: when the platform's group differs from the one that holds this composition's
+       NeutronNetwork (the default group or the value's), the render stops. Without the key the value is in charge, as before. */ -}}
+{{- define "openstack-network.kogGroup" -}}
+{{- $v := .Values.kog.resourceGroup -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $p := "" -}}
+{{- if and $s $s.data -}}{{- $p = get $s.data "kogResourceGroup" | default "" | toString -}}{{- end -}}
+{{- if not $p -}}
+{{- $v -}}
+{{- else -}}
+{{- if and (ne $v "tenant.network.openstack.krateo.io") (ne $v $p) -}}{{- fail "kog.resourceGroup names an API group other than the one the platform set; remove it or leave the default" -}}{{- end -}}
+{{- range $g := list "tenant.network.openstack.krateo.io" $v | uniq -}}
+{{- if and (ne $g $p) ($.Capabilities.APIVersions.Has (printf "%s/v2-0/NeutronNetwork" $g)) -}}
+{{- $old := lookup (printf "%s/v2-0" $g) "NeutronNetwork" $.Release.Namespace (include "openstack-network.name" $) -}}
+{{- if $old -}}{{- fail "this network already exists in another API group; it can't be moved" -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $p -}}
+{{- end -}}
+{{- end -}}
 
 {{- /* The same version in the group of the platform instance, where an administrator declares the external network
        (router.externalNetwork.resourceGroup). Only ever READ. */ -}}
-{{- define "openstack-network.externalKogVersion" -}}{{ .Values.router.externalNetwork.resourceGroup }}/v2-0{{- end -}}
+{{- define "openstack-network.externalKogVersion" -}}{{ (include "openstack-network.externalPlace" . | fromJson).group }}/v2-0{{- end -}}
+
+{{- /* Where the external networks are declared: namespace and API group. Where the platform says so, in the same named object as the
+       project settings (cmp-project-binding-settings, keys externalNetworkNamespace and externalNetworkGroup), that is the place; the
+       values stay for applications that already carry them: the default is accepted, any other value that differs from the platform's
+       stops the render. A key the platform does not set leaves the value in charge. Prints a JSON object {"namespace", "group"}. */ -}}
+{{- define "openstack-network.externalPlace" -}}
+{{- $en := .Values.router.externalNetwork -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $d := dict -}}
+{{- if and $s $s.data -}}{{- $d = $s.data -}}{{- end -}}
+{{- $ns := $en.namespace -}}
+{{- $group := $en.resourceGroup -}}
+{{- with get $d "externalNetworkNamespace" -}}
+{{- if and (ne $ns "krateo-system") (ne $ns .) -}}{{- fail "router.externalNetwork.namespace differs from the one the platform declares external networks in; remove it or leave the default" -}}{{- end -}}
+{{- $ns = . -}}
+{{- end -}}
+{{- with get $d "externalNetworkGroup" -}}
+{{- if and (ne $group "network.openstack.krateo.io") (ne $group .) -}}{{- fail "router.externalNetwork.resourceGroup differs from the one the platform declares external networks in; remove it or leave the default" -}}{{- end -}}
+{{- $group = . -}}
+{{- end -}}
+{{- dict "namespace" $ns "group" $group | toJson -}}
+{{- end -}}
 
 {{- /* An object that already exists stays in the project it was created in: when the configuration this render assigns is not the one
        the live NeutronNetwork carries (read by its own name, in the release namespace), the render stops. A render with no cluster finds no
@@ -77,7 +122,7 @@ configurationRef:
 
 {{- /* Resolves the external network to its UUID. Prints a JSON object {"id": "...", "resolved": true|false}:
        - router.externalNetwork.id, when given, wins and needs no lookup;
-       - otherwise the NeutronNetwork object in router.externalNetwork.namespace whose spec.network.name is the
+       - otherwise the NeutronNetwork object in the namespace of openstack-network.externalPlace whose spec.network.name is the
          external network's name, and the id in its status (empty while that object has no id yet);
        - with a cluster reachable and no such object, the render FAILS naming the network, so the composition says
          why there is no router instead of silently going without one. With no cluster (an offline render) the
@@ -92,7 +137,8 @@ configurationRef:
 {{- fail "router.externalNetwork.name is required when router.enabled is true (or give router.externalNetwork.id)" -}}
 {{- end -}}
 {{- $found := false -}}
-{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $en.namespace "" -}}
+{{- $place := include "openstack-network.externalPlace" . | fromJson -}}
+{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $place.namespace "" -}}
 {{- range ($list.items | default list) -}}
 {{- if eq (dig "spec" "network" "name" "" .) $en.name -}}
 {{- $found = true -}}
@@ -100,7 +146,7 @@ configurationRef:
 {{- end -}}
 {{- end -}}
 {{- if and (not $found) (lookup "v1" "Service" "default" "kubernetes") -}}
-{{- fail "the network in router.externalNetwork.name is not declared as a NeutronNetwork object in router.externalNetwork.namespace: ask a platform administrator to declare it, or set router.externalNetwork.id" -}}
+{{- fail "the network in router.externalNetwork.name is not declared as a NeutronNetwork object where external networks are declared (router.externalNetwork.namespace, or the place the platform sets): ask a platform administrator to declare it, or set router.externalNetwork.id" -}}
 {{- end -}}
 {{- end -}}
 {{- dict "id" $id "resolved" (ne $id "") | toJson -}}

@@ -58,6 +58,14 @@ A router's gateway names the external network by UUID. A tenant knows its name, 
    so the composition reports the reason instead of silently going without a router. While the declared object has
    no id yet, the router waits.
 
+The platform can say where external networks are declared: keys `externalNetworkNamespace` and `externalNetworkGroup` of
+the ConfigMap `cmp-project-binding-settings` in `krateo-system`. A key that is set decides: the composition leaves the default
+(or repeats the same value), and any other value stops the render. A key that is not set leaves the value in charge.
+
+The same ConfigMap can say which API group the composition's own objects are in (key `kogResourceGroup`). Set, it decides:
+`kog.resourceGroup` stays at the default or repeats it, and a composition whose objects already exist in another group stops
+instead of moving them.
+
 ## What it leaves to the provider
 
 The chart does not create ports, security groups or floating IPs, and does not attach servers. Subnet and router
