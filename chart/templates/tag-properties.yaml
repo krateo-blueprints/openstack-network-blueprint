@@ -54,7 +54,7 @@ an object that can never become Ready.
 {{- fail (printf "the value of the label %q is too long for a Neutron tag, which takes 255 characters for key, = and value together: for this key the value may be %d characters at most. Shorten the label's value." $key (sub 254 (len $key))) }}
 {{- end }}
 ---
-apiVersion: {{ include "openstack-network.kogVersion" $ }}
+apiVersion: {{ include "openstack-network.kogVersion" $ | quote }}
 kind: NeutronTag
 metadata:
   name: {{ printf "%s-tag-%s" (include "openstack-network.name" $ | trunc 40 | trimSuffix "-") (sha256sum (printf "networks/%s/%s" $networkId $tag) | trunc 10) }}
