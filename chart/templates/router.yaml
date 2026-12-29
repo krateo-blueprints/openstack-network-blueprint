@@ -2,7 +2,7 @@
 {{- /* The gateway names the external network by UUID. Until it resolves the router is left out (see the helper). */ -}}
 {{- $ext := include "openstack-network.externalNetwork" . | fromJson }}
 {{- if $ext.resolved }}
-apiVersion: {{ include "openstack-network.kogVersion" . }}
+apiVersion: {{ include "openstack-network.kogVersion" . | quote }}
 kind: NeutronRouter
 metadata:
   name: {{ include "openstack-network.name" . }}-router

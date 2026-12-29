@@ -126,3 +126,57 @@ tests:
       router.enabled: "yes"
     asserts:
       - failedTemplate: {}
+
+  - it: accepts another API group as kog.resourceGroup
+    set:
+      kog.resourceGroup: network.other-platform.example
+    asserts:
+      - equal: {path: apiVersion, value: network.other-platform.example/v2-0}
+
+  - it: refuses kog.resourceGroup with an upper-case letter
+    set:
+      kog.resourceGroup: "Tenant.example"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"
+
+  - it: refuses kog.resourceGroup with a space
+    set:
+      kog.resourceGroup: "tenant.example org"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"
+
+  - it: refuses kog.resourceGroup that isn't on one line
+    set:
+      kog.resourceGroup: "tenant.example\norg.example"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"
+
+  - it: accepts another API group as router.externalNetwork.resourceGroup
+    set:
+      router.externalNetwork.resourceGroup: declared.other-platform.example
+    asserts:
+      - isKind: {of: NeutronNetwork}
+
+  - it: refuses router.externalNetwork.resourceGroup with an upper-case letter
+    set:
+      router.externalNetwork.resourceGroup: "Tenant.example"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"
+
+  - it: refuses router.externalNetwork.resourceGroup with a space
+    set:
+      router.externalNetwork.resourceGroup: "tenant.example org"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"
+
+  - it: refuses router.externalNetwork.resourceGroup that isn't on one line
+    set:
+      router.externalNetwork.resourceGroup: "tenant.example\norg.example"
+    asserts:
+      - failedTemplate:
+          errorPattern: "does not match pattern"

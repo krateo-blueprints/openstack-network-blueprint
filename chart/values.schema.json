@@ -25,8 +25,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 253,
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)+$",
           "default": "tenant.network.openstack.krateo.io",
-          "description": "API group of the tenant instance of the Neutron KOG, which authenticates as the tenant project's service user. Its Configurations (name configurationRef.name) are in this group."
+          "description": "API group of the tenant instance of the Neutron KOG, which authenticates as the tenant project's service user. Its Configurations (name configurationRef.name) are in this group. Lower-case letters, digits, dots and dashes, for example tenant.network.openstack.krateo.io."
         }
       }
     },
@@ -117,8 +118,9 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 253,
+              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)+$",
               "default": "network.openstack.krateo.io",
-              "description": "API group of the NeutronNetwork object that declares the external network: the platform instance's group. It is only read."
+              "description": "API group of the NeutronNetwork object that declares the external network: the platform instance's group. It is only read. Lower-case letters, digits, dots and dashes, for example network.openstack.krateo.io."
             },
             "id": {
               "type": "string",
