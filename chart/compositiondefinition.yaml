@@ -10,14 +10,3 @@ spec:
   chart:
     url: oci://ghcr.io/krateo-blueprints/charts/openstack-network
     version: CHART_VERSION
-  # What became of the composition's tags, from the RESTAction in tags-restaction.yaml. No output (the read failed)
-  # leaves the previous value and lists the field in status.unrefreshedFields.
-  apiRef:
-    name: openstack-network-tags
-    namespace: krateo-system
-  statusDataTemplate:
-    - forPath: tags.state
-      expression: '${ .api.tags.state // empty }'
-    - forPath: tags.notHeld
-      preserveUnknownFields: true
-      expression: '${ .api.tags.notHeld // empty }'

@@ -52,8 +52,7 @@ The schema is closed: an unknown value is refused. See [docs/configuration.md](d
 
 Where the platform lists tag keys to mirror, the composition's labels with those keys are written as `key=value` Neutron tags on the
 network, the subnet and the router, and follow later changes. A label that is not written is listed with its reason in the
-`<release name>-tags` ConfigMap and in the composition's `status.tags.notHeld`, which the portal shows (apply
-`chart/tags-restaction.yaml` before the CompositionDefinition). See [docs/overview.md](docs/overview.md#tags-on-the-network-subnet-and-router).
+`<release name>-tags` ConfigMap. The ConfigMap is the record; a platform may project it onto the composition's status, and finds it by the label `krateo.io/composition-report: "tags"`. See [docs/overview.md](docs/overview.md#tags-on-the-network-subnet-and-router).
 
 ## Examples
 

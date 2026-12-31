@@ -8,8 +8,8 @@ object" can be told apart from what it can mean. data.state is one of:
               lists none).
 data.message is one sentence for the person, and empty unless the state is not-served.
 data.notHeld has one "<key>: <reason>" line for each label of the composition that is not written (see
-openstack-network.tags), and is empty when there is none. The composition's status shows state and notHeld where its
-CompositionDefinition reads this object (tags-restaction.yaml).
+openstack-network.tags), and is empty when there is none. This object is the record; a platform may project it onto the
+composition's status, and finds it by the label krateo.io/composition-report.
 
 The object is named <release name>-tags and carries the composition's UID in the label krateo.io/composition-id.
 */ -}}
@@ -24,6 +24,7 @@ metadata:
   name: {{ include "openstack-network.tagsName" . }}
   labels:
     {{- include "openstack-network.labels" . | nindent 4 }}
+    krateo.io/composition-report: "tags"
 data:
   state: {{ $state | quote }}
   message: {{ ternary (include "openstack-network.notServedMessage" .) "" (eq $state "not-served") | quote }}
