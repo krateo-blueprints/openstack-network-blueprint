@@ -496,7 +496,7 @@ tests:
     asserts:
       - hasDocuments: {count: 0}
         template: templates/tag-properties.yaml
-      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: key, = and value together are longer than 255 characters'}
+      - matchRegex: {path: data.notHeld, pattern: 'billing: key and value together are longer than 255 characters'}
         template: templates/tags-status.yaml
       - equal: {path: data.state, value: none}
         template: templates/tags-status.yaml
@@ -541,7 +541,7 @@ tests:
     asserts:
       - hasDocuments: {count: 0}
         template: templates/tag-properties.yaml
-      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: .?the value has characters other than'}
+      - matchRegex: {path: data.notHeld, pattern: 'billing: the value has characters Neutron does not take'}
         template: templates/tags-status.yaml
       - equal: {path: data.state, value: none}
         template: templates/tags-status.yaml
@@ -586,7 +586,7 @@ tests:
     asserts:
       - hasDocuments: {count: 0}
         template: templates/tag-properties.yaml
-      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: .?the value has characters other than'}
+      - matchRegex: {path: data.notHeld, pattern: 'billing: the value has characters Neutron does not take'}
         template: templates/tags-status.yaml
       - equal: {path: data.state, value: none}
         template: templates/tags-status.yaml

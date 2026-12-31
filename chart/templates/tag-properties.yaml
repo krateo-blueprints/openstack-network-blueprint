@@ -6,7 +6,7 @@ platform mirrors that the composition carries with a value Neutron can hold (see
 NeutronTag per resource sets "<key>=<value>". A resource is tagged once it has an id (the next reconcile, once its
 object has one in its status); the router only while router.enabled. Nothing is rendered while the platform does not
 serve the NeutronTag kind (the provider is older than the one that has it). What cannot be written is listed in the
-status ConfigMap (tags-status.yaml) and raises an Event (tags-event.yaml); it never stops the render.
+status ConfigMap (tags-status.yaml); it never stops the render.
 
 The reads are `lookup`s, so a plain `helm template` and the image-lock render give nothing. The composition's labels
 are read back through the global.composition* values Krateo injects (the same way as app-with-repo's tag

@@ -36,7 +36,10 @@ tests:
       - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: uid-1}
       - equal: {path: data.state, value: requested}
       - equal: {path: data.message, value: ""}
-      - equal: {path: data.notHeld, value: ""}
+      - equal:
+          path: data.notHeld
+          value: |-
+            unrelated: not on the platform's key list
 
 ---
 suite: tags status, not-served, tags are set but the kind is not served
@@ -120,8 +123,8 @@ tests:
       - equal:
           path: data.notHeld
           value: |-
-            - key: billing
-              reason: the value is empty
+            billing: the value is empty
+            unrelated: not on the platform's key list
 
 ---
 suite: tags status, none, the platform lists no key (and the kind is not served)
@@ -157,7 +160,10 @@ tests:
       - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: uid-1}
       - equal: {path: data.state, value: none}
       - equal: {path: data.message, value: ""}
-      - equal: {path: data.notHeld, value: ""}
+      - equal:
+          path: data.notHeld
+          value: |-
+            (all): the platform's key list was not found
 
 ---
 suite: tags status, none, a listed key outside the key rule is left out
@@ -198,4 +204,7 @@ tests:
       - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: uid-1}
       - equal: {path: data.state, value: none}
       - equal: {path: data.message, value: ""}
-      - equal: {path: data.notHeld, value: ""}
+      - equal:
+          path: data.notHeld
+          value: |-
+            bad key!: not on the platform's key list

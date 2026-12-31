@@ -13,7 +13,7 @@ timestamp: 2026-12-17T00:00:00+00:00
 
 ## Unreleased: tags on the subnet and the router, and what cannot be written
 
-The subnet and the router get the same `NeutronTag` objects as the network. A carried tag that cannot be written (empty value, over 50, characters or length Neutron refuses) no longer stops the render: it is listed in `notHeld` of the `<release name>-tags` ConfigMap, and a `Warning` Event on the composition says so, also where the platform does not serve the `NeutronTag` kind.
+The subnet and the router get the same `NeutronTag` objects as the network. A label that is not written (not on the platform's key list, no list, empty value, over 50, characters or length Neutron refuses) no longer stops the render: it is listed in `notHeld` of the `<release name>-tags` ConfigMap, and `chart/compositiondefinition.yaml` with `chart/tags-restaction.yaml` shows it in `status.tags` of the composition.
 
 ## Unreleased: the operator for the tenant group
 

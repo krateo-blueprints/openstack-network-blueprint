@@ -7,8 +7,9 @@ object" can be told apart from what it can mean. data.state is one of:
   none        there is no tag to write (no mirrored key is carried with a value Neutron can hold, or the platform
               lists none).
 data.message is one sentence for the person, and empty unless the state is not-served.
-data.notHeld is a YAML list of {key, reason}: the mirrored keys the composition carries that cannot be written; empty
-when there is none.
+data.notHeld has one "<key>: <reason>" line for each label of the composition that is not written (see
+openstack-network.tags), and is empty when there is none. The composition's status shows state and notHeld where its
+CompositionDefinition reads this object (tags-restaction.yaml).
 
 The object is named <release name>-tags and carries the composition's UID in the label krateo.io/composition-id.
 */ -}}
@@ -28,7 +29,9 @@ data:
   message: {{ ternary (include "openstack-network.notServedMessage" .) "" (eq $state "not-served") | quote }}
   {{- if $t.notHeld }}
   notHeld: |-
-    {{- toYaml $t.notHeld | nindent 4 }}
+    {{- range $t.notHeld }}
+    {{ .key }}: {{ .reason }}
+    {{- end }}
   {{- else }}
   notHeld: ""
   {{- end }}

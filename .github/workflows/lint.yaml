@@ -113,7 +113,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*58 passed, 58 total' <<< "$out" || { echo "::error::expected 58 suites"; exit 1; }
+          grep -q 'Test Suites: .*57 passed, 57 total' <<< "$out" || { echo "::error::expected 57 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
@@ -151,7 +151,7 @@ jobs:
           grep -q 'FAIL  same project' /tmp/mutant.out
 
       # The suites for tags must be able to fail: each planted case takes one piece out of the chart and the suite has to go red.
-      - name: the tag suites fail without the subnet, the router or the Event
+      - name: the tag suites fail without the subnet or the router
         run: |
           set -euo pipefail
           planted() {
@@ -167,4 +167,11 @@ jobs:
           }
           planted "the subnet's tags" templates/tag-properties.yaml '"type" "subnets"'
           planted "the router's tags" templates/tag-properties.yaml '"type" "routers"'
-          planted "the Event" templates/tags-event.yaml '^kind: Event$'
+          planted "the labels that are not on the list" templates/_helpers.tpl "\$notHeld = append \$notHeld (dict \"key\" \$key \"reason\" \"not on"
+
+      # status.tags on the composition: the RESTAction's filter and the CompositionDefinition's expressions, run with jq. The
+      # check first refuses planted defects.
+      - name: what is not held reaches the composition's status
+        run: |
+          set -euo pipefail
+          python3 -I hack/check-tags-status.py "$STAMPED" --self-test

@@ -210,7 +210,6 @@ suite: not held, over 50 tags
 templates:
   - templates/tag-properties.yaml
   - templates/tags-status.yaml
-  - templates/tags-event.yaml
 release:
   name: shop
   namespace: dev-team
@@ -299,168 +298,17 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: writes 50, lists the 51st and raises the Event
+  - it: writes 50 and lists the 51st
     asserts:
       - hasDocuments: {count: 50}
         template: templates/tag-properties.yaml
       - equal:
           path: data.notHeld
           value: |-
-            - key: k51
-              reason: over the limit of 50 tags on one resource
+            k51: over the limit of 50 tags on one resource
         template: templates/tags-status.yaml
       - equal: {path: data.state, value: requested}
         template: templates/tags-status.yaml
-      - hasDocuments: {count: 1}
-        template: templates/tags-event.yaml
----
-suite: not held, the Event
-templates:
-  - templates/tags-event.yaml
-release:
-  name: shop
-  namespace: dev-team
-set:
-  network.name: demo-net
-  global.compositionApiVersion: composition.krateo.io/v0-1-0
-  global.compositionKind: OpenstackNetwork
-  global.compositionNamespace: dev-team
-  global.compositionName: shop
-  global.compositionId: uid-1
-capabilities:
-  apiVersions:
-    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
-kubernetesProvider:
-  scheme:
-    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
-    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
-  objects:
-    - apiVersion: v1
-      kind: ConfigMap
-      metadata: {name: cmp-tag-properties, namespace: krateo-system}
-      data:
-        keys: "billing,owner"
-    - apiVersion: composition.krateo.io/v0-1-0
-      kind: OpenstackNetwork
-      metadata:
-        name: shop
-        namespace: dev-team
-        labels:
-          billing: ""
-          owner: "dev-team"
-    - apiVersion: tenant.network.openstack.krateo.io/v2-0
-      kind: NeutronNetwork
-      metadata: {name: shop, namespace: dev-team}
-      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
-tests:
-  - it: raises one Warning Event on the composition while a tag is not held
-    asserts:
-      - hasDocuments: {count: 1}
-      - isKind: {of: Event}
-      - equal: {path: metadata.name, value: shop-tags.not-written}
-      - equal: {path: type, value: Warning}
-      - equal: {path: reason, value: TagsNotWritten}
-      - equal: {path: involvedObject.apiVersion, value: composition.krateo.io/v0-1-0}
-      - equal: {path: involvedObject.kind, value: OpenstackNetwork}
-      - equal: {path: involvedObject.name, value: shop}
-      - equal: {path: involvedObject.namespace, value: dev-team}
-      - equal: {path: involvedObject.uid, value: uid-1}
-      - equal: {path: message, value: "1 tag(s) of this application are not written to OpenStack; data.notHeld of the ConfigMap shop-tags says which and why."}
----
-suite: not held, the Event where the kind is not served
-templates:
-  - templates/tags-event.yaml
-release:
-  name: shop
-  namespace: dev-team
-set:
-  network.name: demo-net
-  global.compositionApiVersion: composition.krateo.io/v0-1-0
-  global.compositionKind: OpenstackNetwork
-  global.compositionNamespace: dev-team
-  global.compositionName: shop
-  global.compositionId: uid-1
-capabilities:
-  apiVersions:
-    - v1
-kubernetesProvider:
-  scheme:
-    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
-    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
-  objects:
-    - apiVersion: v1
-      kind: ConfigMap
-      metadata: {name: cmp-tag-properties, namespace: krateo-system}
-      data:
-        keys: "billing"
-    - apiVersion: composition.krateo.io/v0-1-0
-      kind: OpenstackNetwork
-      metadata:
-        name: shop
-        namespace: dev-team
-        labels:
-          billing: "b-100"
-    - apiVersion: tenant.network.openstack.krateo.io/v2-0
-      kind: NeutronNetwork
-      metadata: {name: shop, namespace: dev-team}
-      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
-tests:
-  - it: raises the Event
-    asserts:
-      - hasDocuments: {count: 1}
-      - equal: {path: message, value: "Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated."}
----
-suite: not held, nothing to report
-templates:
-  - templates/tags-event.yaml
-release:
-  name: shop
-  namespace: dev-team
-set:
-  network.name: demo-net
-  global.compositionApiVersion: composition.krateo.io/v0-1-0
-  global.compositionKind: OpenstackNetwork
-  global.compositionNamespace: dev-team
-  global.compositionName: shop
-  global.compositionId: uid-1
-capabilities:
-  apiVersions:
-    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
-kubernetesProvider:
-  scheme:
-    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
-    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
-    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
-  objects:
-    - apiVersion: v1
-      kind: ConfigMap
-      metadata: {name: cmp-tag-properties, namespace: krateo-system}
-      data:
-        keys: "billing,owner"
-    - apiVersion: composition.krateo.io/v0-1-0
-      kind: OpenstackNetwork
-      metadata:
-        name: shop
-        namespace: dev-team
-        labels:
-          billing: "b-100"
-          owner: "dev-team"
-    - apiVersion: tenant.network.openstack.krateo.io/v2-0
-      kind: NeutronNetwork
-      metadata: {name: shop, namespace: dev-team}
-      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
-tests:
-  - it: raises no Event when every tag can be written
-    asserts:
-      - hasDocuments: {count: 0}
 ---
 suite: not held, a key outside the key rule
 templates:
@@ -508,6 +356,101 @@ tests:
       - equal:
           path: data.notHeld
           value: |-
-            - key: cost.center
-              reason: the key has characters other than letters, digits, - and _
+            cost.center: the key has characters other than letters, digits, - and _
+      - equal: {path: data.state, value: none}
+---
+suite: not held, a label that is not on the list
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+          team: "core"
+          app.kubernetes.io/name: "shop"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: lists the unprefixed label and not the prefixed one
+    asserts:
+      - equal:
+          path: data.notHeld
+          value: |-
+            team: not on the platform's key list
+      - equal: {path: data.state, value: requested}
+---
+suite: not held, the list is missing
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+          team: "core"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: says once that the list was not found
+    asserts:
+      - equal:
+          path: data.notHeld
+          value: |-
+            (all): the platform's key list was not found
       - equal: {path: data.state, value: none}
