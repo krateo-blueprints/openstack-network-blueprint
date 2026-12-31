@@ -1,0 +1,34 @@
+{{- /*
+A Warning Event on the composition while some of its tags do not reach OpenStack: a mirrored key cannot be written
+(data.notHeld of the status ConfigMap), or the platform does not serve the NeutronTag kind. Rendered only then, so it
+goes away with the cause. The API server expires Events; while the cause lasts, a later reconcile creates it again
+(and records a release revision for it). It carries no timestamp: one taken at render time would change on every render.
+*/ -}}
+{{- if .Values.enabled }}
+{{- $g := .Values.global }}
+{{- $served := .Capabilities.APIVersions.Has (printf "%s/NeutronTag" (include "openstack-network.kogVersion" .)) }}
+{{- $t := include "openstack-network.tags" . | fromJson }}
+{{- $notServed := and $t.tags (not $served) }}
+{{- if or $t.notHeld $notServed }}
+{{- $message := "" }}
+{{- if $t.notHeld }}{{ $message = printf "%d tag(s) of this application are not written to OpenStack; data.notHeld of the ConfigMap %s says which and why." (len $t.notHeld) (include "openstack-network.tagsName" .) }}{{ end }}
+{{- if $notServed }}{{ $message = printf "%s %s" $message (include "openstack-network.notServedMessage" .) | trim }}{{ end }}
+apiVersion: v1
+kind: Event
+metadata:
+  name: {{ include "openstack-network.tagsName" . }}.not-written
+  labels:
+    {{- include "openstack-network.labels" . | nindent 4 }}
+involvedObject:
+  apiVersion: {{ $g.compositionApiVersion | quote }}
+  kind: {{ $g.compositionKind | quote }}
+  name: {{ $g.compositionName | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  uid: {{ $g.compositionId | default "" | quote }}
+type: Warning
+reason: TagsNotWritten
+message: {{ $message | quote }}
+source:
+  component: openstack-network
+{{- end }}
+{{- end }}

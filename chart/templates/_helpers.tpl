@@ -151,3 +151,61 @@ configurationRef:
 {{- end -}}
 {{- dict "id" $id "resolved" (ne $id "") | toJson -}}
 {{- end -}}
+
+{{- /* The composition's tags, sorted once so that the NeutronTag objects, the status ConfigMap and the Event agree.
+       Prints a JSON object {"tags": [{"key","tag"}], "notHeld": [{"key","reason"}]}:
+       - the keys are those the platform lists (ConfigMap krateo-system/cmp-tag-properties, key `keys`, split at commas, blanks
+         and line breaks) that the composition carries as a label;
+       - tags: what can be written, "<key>=<value>", in the list's order, at most 50 (Neutron's limit per resource);
+       - notHeld: the carried keys that cannot be written, each with its reason. None of them stops the render.
+       The namespace is cross-checked against the release's; a render with no cluster finds nothing. */ -}}
+{{- define "openstack-network.tags" -}}
+{{- $g := .Values.global }}
+{{- $keys := list }}
+{{- $labels := dict }}
+{{- /* The ConfigMap is read from the platform namespace only, never from a value: a tenant can edit its own composition. */}}
+{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}
+{{- if and $cm (hasKey $cm "data") (hasKey $cm.data "keys") }}
+{{- $keys = regexSplit "[,\\s]+" (trim $cm.data.keys) -1 | compact | uniq }}
+{{- end }}
+{{- if and $keys $g.compositionApiVersion $g.compositionKind $g.compositionName (eq ($g.compositionNamespace | default "") $.Release.Namespace) }}
+{{- $self := lookup $g.compositionApiVersion $g.compositionKind $.Release.Namespace $g.compositionName }}
+{{- if and $self (hasKey $self "metadata") (hasKey $self.metadata "labels") }}{{ $labels = $self.metadata.labels }}{{ end }}
+{{- end }}
+{{- $tags := list }}
+{{- $notHeld := list }}
+{{- range $key := $keys }}
+{{- if hasKey $labels $key }}
+{{- $value := get $labels $key | default "" }}
+{{- $tag := printf "%s=%s" $key $value }}
+{{- $reason := "" }}
+{{- if not (regexMatch "^[A-Za-z0-9_-]+$" $key) }}
+{{- $reason = "the key has characters other than letters, digits, - and _" }}
+{{- else if not $value }}
+{{- $reason = "the value is empty" }}
+{{- else if not (regexMatch "^[A-Za-z0-9._:=-]+$" $value) }}
+{{- $reason = "the value has characters other than letters, digits and - _ . : =" }}
+{{- else if gt (len $tag) 255 }}
+{{- $reason = "key, = and value together are longer than 255 characters" }}
+{{- else if ge (len $tags) 50 }}
+{{- $reason = "over the limit of 50 tags on one resource" }}
+{{- end }}
+{{- if $reason }}
+{{- $notHeld = append $notHeld (dict "key" $key "reason" $reason) }}
+{{- else }}
+{{- $tags = append $tags (dict "key" $key "tag" $tag) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- dict "tags" $tags "notHeld" $notHeld | toJson -}}
+{{- end -}}
+
+{{- /* The sentence for tags that are set on a platform that does not serve the NeutronTag kind. */ -}}
+{{- define "openstack-network.notServedMessage" -}}
+Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated.
+{{- end -}}
+
+{{- /* The name of the status ConfigMap. */ -}}
+{{- define "openstack-network.tagsName" -}}
+{{- printf "%s-tags" (include "openstack-network.name" . | trunc 57 | trimSuffix "-") -}}
+{{- end -}}

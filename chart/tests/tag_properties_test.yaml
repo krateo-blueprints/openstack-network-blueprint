@@ -459,6 +459,7 @@ tests:
 suite: tags on the network, too long
 templates:
   - templates/tag-properties.yaml
+  - templates/tags-status.yaml
 release:
   name: shop
   namespace: dev-team
@@ -491,14 +492,19 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: refuses a tag of 256 characters
+  - it: writes no tag of 256 characters, lists it and does not fail
     asserts:
-      - failedTemplate:
-          errorPattern: 'the value may be 247 characters at most'
+      - hasDocuments: {count: 0}
+        template: templates/tag-properties.yaml
+      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: key, = and value together are longer than 255 characters'}
+        template: templates/tags-status.yaml
+      - equal: {path: data.state, value: none}
+        template: templates/tags-status.yaml
 ---
 suite: tags on the network, value with an at sign
 templates:
   - templates/tag-properties.yaml
+  - templates/tags-status.yaml
 release:
   name: shop
   namespace: dev-team
@@ -531,14 +537,19 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: refuses it, as Neutron takes no @ or + in a tag
+  - it: writes no tag with an at sign, which Neutron does not take
     asserts:
-      - failedTemplate:
-          errorPattern: 'cannot be written as a Neutron tag'
+      - hasDocuments: {count: 0}
+        template: templates/tag-properties.yaml
+      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: .?the value has characters other than'}
+        template: templates/tags-status.yaml
+      - equal: {path: data.state, value: none}
+        template: templates/tags-status.yaml
 ---
 suite: tags on the network, value with a blank
 templates:
   - templates/tag-properties.yaml
+  - templates/tags-status.yaml
 release:
   name: shop
   namespace: dev-team
@@ -571,10 +582,14 @@ kubernetesProvider:
       metadata: {name: shop, namespace: dev-team}
       status: {network: {id: 11111111-2222-3333-4444-555555555555}}
 tests:
-  - it: refuses it, naming the label
+  - it: writes no tag with a blank, lists it and does not fail
     asserts:
-      - failedTemplate:
-          errorPattern: 'the value of the label "billing"'
+      - hasDocuments: {count: 0}
+        template: templates/tag-properties.yaml
+      - matchRegex: {path: data.notHeld, pattern: 'key: billing\s+reason: .?the value has characters other than'}
+        template: templates/tags-status.yaml
+      - equal: {path: data.state, value: none}
+        template: templates/tags-status.yaml
 ---
 suite: tags on the network, a key listed twice
 templates:

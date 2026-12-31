@@ -11,6 +11,10 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: tags on the subnet and the router, and what cannot be written
+
+The subnet and the router get the same `NeutronTag` objects as the network. A carried tag that cannot be written (empty value, over 50, characters or length Neutron refuses) no longer stops the render: it is listed in `notHeld` of the `<release name>-tags` ConfigMap, and a `Warning` Event on the composition says so, also where the platform does not serve the `NeutronTag` kind.
+
 ## Unreleased: the operator for the tenant group
 
 usage.md now has a complete example. It names every kind of the operator, because a kind that is left out goes to the platform's own group.

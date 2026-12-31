@@ -113,7 +113,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*50 passed, 50 total' <<< "$out" || { echo "::error::expected 50 suites"; exit 1; }
+          grep -q 'Test Suites: .*57 passed, 57 total' <<< "$out" || { echo "::error::expected 57 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
@@ -149,3 +149,22 @@ jobs:
             echo "::error::the same-project suite passed with the comparison removed"; exit 1
           fi
           grep -q 'FAIL  same project' /tmp/mutant.out
+
+      # The suites for tags must be able to fail: each planted case takes one piece out of the chart and the suite has to go red.
+      - name: the tag suites fail without the subnet, the router or the Event
+        run: |
+          set -euo pipefail
+          planted() {
+            local what=$1 file=$2 pattern=$3
+            rm -rf /tmp/mutant && cp -r "$STAMPED" /tmp/mutant
+            grep -q "$pattern" "/tmp/mutant/$file" || { echo "::error::$what: nothing to take out"; exit 1; }
+            sed -i "/$pattern/d" "/tmp/mutant/$file"
+            if helm unittest -f 'tests/tag_resources_test.yaml' /tmp/mutant > /tmp/mutant.out 2>&1; then
+              echo "::error::the suite passed with $what removed"; exit 1
+            fi
+            grep -q 'FAIL ' /tmp/mutant.out || { cat /tmp/mutant.out; echo "::error::$what: the suite did not run"; exit 1; }
+            echo "PASS planted and refused: $what"
+          }
+          planted "the subnet's tags" templates/tag-properties.yaml '"type" "subnets"'
+          planted "the router's tags" templates/tag-properties.yaml '"type" "routers"'
+          planted "the Event" templates/tags-event.yaml '^kind: Event$'

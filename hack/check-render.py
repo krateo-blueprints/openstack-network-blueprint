@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The render of the chart with its default values holds exactly two objects: the one object this blueprint is for (MAIN) and ONE
-ConfigMap named <release name>-tags that carries exactly the keys state and message. Any other kind, any other ConfigMap, a ConfigMap
+ConfigMap named <release name>-tags that carries exactly the keys state, message and notHeld. Any other kind, any other ConfigMap, a ConfigMap
 of another name, one with another or fewer keys, a third object, a missing one: red.
 
 Usage: check-render.py --self-test
@@ -9,7 +9,7 @@ Usage: check-render.py --self-test
 import sys
 import yaml
 
-TAG_KEYS = {"state", "message"}
+TAG_KEYS = {"state", "message", "notHeld"}
 
 
 def problems(docs, release, main):
@@ -37,17 +37,17 @@ def problems(docs, release, main):
 
 def self_test():
     ok = [{"kind": "NeutronNetwork", "metadata": {"name": "r"}},
-          {"kind": "ConfigMap", "metadata": {"name": "r-tags"}, "data": {"state": "none", "message": ""}}]
+          {"kind": "ConfigMap", "metadata": {"name": "r-tags"}, "data": {"state": "none", "message": "", "notHeld": ""}}]
     if problems(ok, "r", "NeutronNetwork"):
         sys.exit("FAIL the expected render is refused: " + "; ".join(problems(ok, "r", "NeutronNetwork")))
-    print("PASS the expected render (the object and r-tags with state and message) is accepted")
-    cm = lambda name="r-tags", data=None: {"kind": "ConfigMap", "metadata": {"name": name}, "data": {"state": "none", "message": ""} if data is None else data}
+    print("PASS the expected render (the object and r-tags with state, message and notHeld) is accepted")
+    cm = lambda name="r-tags", data=None: {"kind": "ConfigMap", "metadata": {"name": name}, "data": {"state": "none", "message": "", "notHeld": ""} if data is None else data}
     net = {"kind": "NeutronNetwork", "metadata": {"name": "r"}}
     planted = {
         "a second ConfigMap": [net, cm(), cm("other")],
         "a ConfigMap of another name": [net, cm("something-else")],
-        "a ConfigMap with an extra key": [net, cm(data={"state": "none", "message": "", "extra": "x"})],
-        "a ConfigMap with one key missing": [net, cm(data={"state": "none"})],
+        "a ConfigMap with an extra key": [net, cm(data={"state": "none", "message": "", "notHeld": "", "extra": "x"})],
+        "a ConfigMap with one key missing": [net, cm(data={"state": "none", "message": ""})],
         "a ConfigMap with binaryData": [net, dict(cm(), binaryData={"a": "b"})],
         "a Secret instead of the ConfigMap": [net, {"kind": "Secret", "metadata": {"name": "r-tags"}}],
         "a third object of another kind": [net, cm(), {"kind": "NetworkPolicy", "metadata": {"name": "x"}}],
