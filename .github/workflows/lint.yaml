@@ -38,13 +38,13 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: krateo-platformops/.github/.github/workflows/chart-images.yaml@f4979a8c9bbc823669f53aa2786fcb60988211f7 # 3.10.8
+    uses: krateo-platformops/.github/.github/workflows/chart-images.yaml@4b8b94435baffc071bab4578099b6e14605bd46f # 3.20.0
     with:
       chart_version: 0.0.0
       app_version: 0.0.0
 
   lint-docs:
-    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@f4979a8c9bbc823669f53aa2786fcb60988211f7 # 3.10.8
+    uses: krateo-platformops/.github/.github/workflows/lint-docs.yaml@4b8b94435baffc071bab4578099b6e14605bd46f # 3.20.0
 
   lint:
     runs-on: ubuntu-latest
