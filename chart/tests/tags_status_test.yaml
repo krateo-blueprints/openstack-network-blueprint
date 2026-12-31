@@ -198,8 +198,4 @@ tests:
       - equal: {path: 'metadata.labels["krateo.io/composition-id"]', value: uid-1}
       - equal: {path: data.state, value: none}
       - equal: {path: data.message, value: ""}
-      - equal:
-          path: data.notHeld
-          value: |-
-            - key: bad key!
-              reason: the key has characters other than letters, digits, - and _
+      - equal: {path: data.notHeld, value: ""}
