@@ -75,10 +75,11 @@ jobs:
           set -euo pipefail
           helm template openstack-network "$STAMPED" --set global.compositionId=r0123456789ab --set network.name=example-net > render.yaml
           python3 -m pip install --quiet pyyaml
-          # Exactly two objects: the NeutronNetwork and ONE ConfigMap named <release>-tags with exactly the keys state and message.
+          # Exactly two objects: the NeutronNetwork and ONE ConfigMap named <release>-tags with exactly the keys state, message and notHeld
+          # and the label krateo.io/composition-report: tags, and a CompositionDefinition with no apiRef of its own.
           # The check refuses planted cases first (a second ConfigMap, another name, another key, another kind), then reads the render.
           python3 -I hack/check-render.py --self-test
-          python3 -I hack/check-render.py render.yaml openstack-network NeutronNetwork
+          python3 -I hack/check-render.py render.yaml openstack-network NeutronNetwork "$STAMPED/compositiondefinition.yaml"
           # Nothing cluster-scoped, no Secret and no NetworkPolicy: everything this chart creates lives in the
           # composition's namespace.
           if grep -E '^kind: (NetworkPolicy|Secret|ClusterRole|ClusterRoleBinding|Namespace|CustomResourceDefinition|PersistentVolume|StorageClass|IngressClass|PriorityClass)$' render.yaml; then
@@ -113,7 +114,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*50 passed, 50 total' <<< "$out" || { echo "::error::expected 50 suites"; exit 1; }
+          grep -q 'Test Suites: .*57 passed, 57 total' <<< "$out" || { echo "::error::expected 57 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
@@ -149,3 +150,22 @@ jobs:
             echo "::error::the same-project suite passed with the comparison removed"; exit 1
           fi
           grep -q 'FAIL  same project' /tmp/mutant.out
+
+      # The suites for tags must be able to fail: each planted case takes one piece out of the chart and the suite has to go red.
+      - name: the tag suites fail without the subnet or the router
+        run: |
+          set -euo pipefail
+          planted() {
+            local what=$1 file=$2 pattern=$3
+            rm -rf /tmp/mutant && cp -r "$STAMPED" /tmp/mutant
+            grep -q "$pattern" "/tmp/mutant/$file" || { echo "::error::$what: nothing to take out"; exit 1; }
+            sed -i "/$pattern/d" "/tmp/mutant/$file"
+            if helm unittest -f 'tests/tag_resources_test.yaml' /tmp/mutant > /tmp/mutant.out 2>&1; then
+              echo "::error::the suite passed with $what removed"; exit 1
+            fi
+            grep -q 'FAIL ' /tmp/mutant.out || { cat /tmp/mutant.out; echo "::error::$what: the suite did not run"; exit 1; }
+            echo "PASS planted and refused: $what"
+          }
+          planted "the subnet's tags" templates/tag-properties.yaml '"type" "subnets"'
+          planted "the router's tags" templates/tag-properties.yaml '"type" "routers"'
+          planted "the labels that are not on the list" templates/_helpers.tpl "\$notHeld = append \$notHeld (dict \"key\" \$key \"reason\" \"not on"

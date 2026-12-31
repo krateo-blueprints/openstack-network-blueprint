@@ -48,6 +48,12 @@ As a composition, core-provider generates the `OpenstackNetwork` kind from the c
 
 The schema is closed: an unknown value is refused. See [docs/configuration.md](docs/configuration.md).
 
+## Tags
+
+Where the platform lists tag keys to mirror, the composition's labels with those keys are written as `key=value` Neutron tags on the
+network, the subnet and the router, and follow later changes. A label that is not written is listed with its reason in the
+`<release name>-tags` ConfigMap. The ConfigMap is the record; a platform may project it onto the composition's status, and finds it by the label `krateo.io/composition-report: "tags"`. See [docs/overview.md](docs/overview.md#tags-on-the-network-subnet-and-router).
+
 ## Examples
 
 [examples/basic](examples/basic) is an `OpenstackNetwork` with a subnet, two name servers and a router.

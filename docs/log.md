@@ -11,6 +11,10 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: tags on the subnet and the router, and what cannot be written
+
+The subnet and the router get the same `NeutronTag` objects as the network. A label that is not written (not on the platform's key list, no list, empty value, over 50, characters or length Neutron refuses) no longer stops the render: it is listed in `notHeld` of the `<release name>-tags` ConfigMap, and The ConfigMap is the record; a platform may project it onto the composition's status, and finds it by the label `krateo.io/composition-report: "tags"`.
+
 ## Unreleased: the operator for the tenant group
 
 usage.md now has a complete example. It names every kind of the operator, because a kind that is left out goes to the platform's own group.

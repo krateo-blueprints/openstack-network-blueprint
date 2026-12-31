@@ -1,0 +1,456 @@
+suite: subnet and router, tagged like the network
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  router.enabled: true
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing,owner"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+          owner: "dev-team"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronSubnet
+      metadata: {name: shop-subnet, namespace: dev-team}
+      status: {subnet: {id: 22222222-2222-3333-4444-555555555555}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronRouter
+      metadata: {name: shop-router, namespace: dev-team}
+      status: {router: {id: 33333333-2222-3333-4444-555555555555}}
+tests:
+  - it: renders the same tags on the network, the subnet and the router
+    asserts:
+      - hasDocuments: {count: 6}
+      - equal: {path: spec.resource_type, value: networks}
+        documentIndex: 0
+      - equal: {path: spec.resource_id, value: 11111111-2222-3333-4444-555555555555}
+        documentIndex: 0
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 0
+      - equal: {path: spec.resource_type, value: networks}
+        documentIndex: 1
+      - equal: {path: spec.resource_id, value: 11111111-2222-3333-4444-555555555555}
+        documentIndex: 1
+      - equal: {path: spec.tag, value: owner=dev-team}
+        documentIndex: 1
+      - equal: {path: spec.resource_type, value: subnets}
+        documentIndex: 2
+      - equal: {path: spec.resource_id, value: 22222222-2222-3333-4444-555555555555}
+        documentIndex: 2
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 2
+      - equal: {path: spec.resource_type, value: subnets}
+        documentIndex: 3
+      - equal: {path: spec.resource_id, value: 22222222-2222-3333-4444-555555555555}
+        documentIndex: 3
+      - equal: {path: spec.tag, value: owner=dev-team}
+        documentIndex: 3
+      - equal: {path: spec.resource_type, value: routers}
+        documentIndex: 4
+      - equal: {path: spec.resource_id, value: 33333333-2222-3333-4444-555555555555}
+        documentIndex: 4
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 4
+      - equal: {path: spec.resource_type, value: routers}
+        documentIndex: 5
+      - equal: {path: spec.resource_id, value: 33333333-2222-3333-4444-555555555555}
+        documentIndex: 5
+      - equal: {path: spec.tag, value: owner=dev-team}
+        documentIndex: 5
+---
+suite: subnet and router, the router is not wanted
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronSubnet
+      metadata: {name: shop-subnet, namespace: dev-team}
+      status: {subnet: {id: 22222222-2222-3333-4444-555555555555}}
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronRouter
+      metadata: {name: shop-router, namespace: dev-team}
+      status: {router: {id: 33333333-2222-3333-4444-555555555555}}
+tests:
+  - it: tags no router while router.enabled is false, even if its object is still there
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: spec.resource_type, value: networks}
+        documentIndex: 0
+      - equal: {path: spec.resource_id, value: 11111111-2222-3333-4444-555555555555}
+        documentIndex: 0
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 0
+      - equal: {path: spec.resource_type, value: subnets}
+        documentIndex: 1
+      - equal: {path: spec.resource_id, value: 22222222-2222-3333-4444-555555555555}
+        documentIndex: 1
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 1
+---
+suite: subnet and router, not created yet
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  router.enabled: true
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: tags only the network
+    asserts:
+      - hasDocuments: {count: 1}
+      - equal: {path: spec.resource_type, value: networks}
+        documentIndex: 0
+      - equal: {path: spec.resource_id, value: 11111111-2222-3333-4444-555555555555}
+        documentIndex: 0
+      - equal: {path: spec.tag, value: billing=b-100}
+        documentIndex: 0
+---
+suite: not held, over 50 tags
+templates:
+  - templates/tag-properties.yaml
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "k01,k02,k03,k04,k05,k06,k07,k08,k09,k10,k11,k12,k13,k14,k15,k16,k17,k18,k19,k20,k21,k22,k23,k24,k25,k26,k27,k28,k29,k30,k31,k32,k33,k34,k35,k36,k37,k38,k39,k40,k41,k42,k43,k44,k45,k46,k47,k48,k49,k50,k51"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          k01: "v"
+          k02: "v"
+          k03: "v"
+          k04: "v"
+          k05: "v"
+          k06: "v"
+          k07: "v"
+          k08: "v"
+          k09: "v"
+          k10: "v"
+          k11: "v"
+          k12: "v"
+          k13: "v"
+          k14: "v"
+          k15: "v"
+          k16: "v"
+          k17: "v"
+          k18: "v"
+          k19: "v"
+          k20: "v"
+          k21: "v"
+          k22: "v"
+          k23: "v"
+          k24: "v"
+          k25: "v"
+          k26: "v"
+          k27: "v"
+          k28: "v"
+          k29: "v"
+          k30: "v"
+          k31: "v"
+          k32: "v"
+          k33: "v"
+          k34: "v"
+          k35: "v"
+          k36: "v"
+          k37: "v"
+          k38: "v"
+          k39: "v"
+          k40: "v"
+          k41: "v"
+          k42: "v"
+          k43: "v"
+          k44: "v"
+          k45: "v"
+          k46: "v"
+          k47: "v"
+          k48: "v"
+          k49: "v"
+          k50: "v"
+          k51: "v"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: writes 50 and lists the 51st
+    asserts:
+      - hasDocuments: {count: 50}
+        template: templates/tag-properties.yaml
+      - equal:
+          path: data.notHeld
+          value: |-
+            k51: over the limit of 50 tags on one resource
+        template: templates/tags-status.yaml
+      - equal: {path: data.state, value: requested}
+        template: templates/tags-status.yaml
+---
+suite: not held, a key outside the key rule
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "cost.center"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          cost.center: "7"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: lists the key with its reason
+    asserts:
+      - equal:
+          path: data.notHeld
+          value: |-
+            cost.center: the key has characters other than letters, digits, - and _
+      - equal: {path: data.state, value: none}
+---
+suite: not held, a label that is not on the list
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: cmp-tag-properties, namespace: krateo-system}
+      data:
+        keys: "billing"
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+          team: "core"
+          app.kubernetes.io/name: "shop"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: lists the unprefixed label and not the prefixed one
+    asserts:
+      - equal:
+          path: data.notHeld
+          value: |-
+            team: not on the platform's key list
+      - equal: {path: data.state, value: requested}
+---
+suite: not held, the list is missing
+templates:
+  - templates/tags-status.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    "v1/ConfigMap": {gvr: {version: v1, resource: configmaps}, namespaced: true}
+    "composition.krateo.io/v0-1-0/OpenstackNetwork": {gvr: {group: composition.krateo.io, version: v0-1-0, resource: openstacknetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronNetwork": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronnetworks}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronSubnet": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronsubnets}, namespaced: true}
+    "tenant.network.openstack.krateo.io/v2-0/NeutronRouter": {gvr: {group: tenant.network.openstack.krateo.io, version: v2-0, resource: neutronrouters}, namespaced: true}
+  objects:
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          billing: "b-100"
+          team: "core"
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata: {name: shop, namespace: dev-team}
+      status: {network: {id: 11111111-2222-3333-4444-555555555555}}
+tests:
+  - it: says once that the list was not found
+    asserts:
+      - equal:
+          path: data.notHeld
+          value: |-
+            (all): the platform's key list was not found
+      - equal: {path: data.state, value: none}
