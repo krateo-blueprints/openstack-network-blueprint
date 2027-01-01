@@ -24,7 +24,8 @@ The object is named <release name>-tags and carries the composition's UID in the
 {{- $notHeld := list }}
 {{- if $t.tags }}
 {{- $state = ternary "requested" "not-served" $served }}
-{{- /* Only where the kind is served: a `lookup` of a kind the cluster does not serve is an error. */}}
+{{- /* Only where the kind is served: there is nothing to read otherwise. (`lookup` gives nothing for a kind that is missing from a
+       served group version, and an error when the group version itself is not served.) */}}
 {{- if $served }}
 {{- range $target := (include "openstack-network.tagTargets" . | fromJson).targets }}
 {{- range $tag := $t.tags }}

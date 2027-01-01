@@ -237,8 +237,8 @@ def faults():
         case_reasons: (HELPERS, 'contains "NotFound" $reason', 'contains "NeverThere" $reason', "notHeld is"),
         case_quiet: (HELPERS, ' (ne $reason "Pending")', "", "notHeld is"),
         case_two_releases: (TAGS_STATUS, lookup, every, "notHeld is"),
-        case_one_resource: (TAGS_STATUS, '"key" $tag.key', '"key" "another-key"', "notHeld is"),
-        case_not_served: (TAGS_STATUS, "{{- if $served }}", "{{- if true }}", TAG_KIND),
+        case_one_resource: (TAGS_STATUS, '(dict "key" $tag.key "reason"', '(dict "key" "another-key" "reason"', "notHeld is"),
+        case_not_served: (TAGS_STATUS, 'ternary "requested" "not-served" $served', '"requested"', "state is"),
     }
     if NAME == "openstack-network":
         subnet = lines_with(HELPERS, '"type" "subnets"')[0]
