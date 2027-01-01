@@ -11,6 +11,10 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: each tag object names its tag
+
+Every `NeutronTag` carries `krateo.io/report-item` (the tag key, never the value) and `krateo.io/report-resource` (`<network|subnet|router>/<object name>`), for status reports. Object names and specs are unchanged.
+
 ## Unreleased: tags on the subnet and the router, and what cannot be written
 
 The subnet and the router get the same `NeutronTag` objects as the network. A label that is not written (not on the platform's key list, no list, empty value, over 50, characters or length Neutron refuses) no longer stops the render: it is listed in `notHeld` of the `<release name>-tags` ConfigMap, and The ConfigMap is the record; a platform may project it onto the composition's status, and finds it by the label `krateo.io/composition-report: "tags"`.
