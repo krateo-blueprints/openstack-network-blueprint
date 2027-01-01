@@ -2,13 +2,16 @@
 One small ConfigMap, always rendered, that says what became of the tags set on this composition, so that "no tag
 object" can be told apart from what it can mean. data.state is one of:
   requested   there are tags to write and the platform serves the kind that writes them: the tag objects are
-              requested from the provider (the objects themselves show whether they arrived);
+              requested from the provider, and none of them says it was not accepted;
+  partial     as requested, and at least one tag object says its tag was not accepted (see openstack-network.tagRefusal);
   not-served  there are tags to write, but the platform does not serve that kind, so they stay on this object only;
   none        there is no tag to write (no mirrored key is carried with a value Neutron can hold, or the platform
               lists none).
 data.message is one sentence for the person, and empty unless the state is not-served.
-data.notHeld has one "<key>: <reason>" line for each label of the composition that is not written (see
-openstack-network.tags), and is empty when there is none. This object is the record; a platform may project it onto the
+data.notHeld has one "<key>: <reason>" line for each tag that OpenStack did not accept, "not allowed", "not found" or "other"
+followed by "(<resource type>/<object name>)", then one for each label of the composition that is not written (see
+openstack-network.tags), and is empty when there is none. The tag objects are read with `lookup`, by the names they are rendered under, so a
+plain `helm template` gives no such line. This object is the record; a platform may project it onto the
 composition's status, and finds it by the label krateo.io/composition-report.
 
 The object is named <release name>-tags and carries the composition's UID in the label krateo.io/composition-id.
@@ -17,7 +20,24 @@ The object is named <release name>-tags and carries the composition's UID in the
 {{- $served := .Capabilities.APIVersions.Has (printf "%s/NeutronTag" (include "openstack-network.kogVersion" .)) }}
 {{- $t := include "openstack-network.tags" . | fromJson }}
 {{- $state := "none" }}
-{{- if $t.tags }}{{ $state = ternary "requested" "not-served" $served }}{{ end }}
+{{- /* Rows of the tags OpenStack did not accept come first: a reader that keeps only the first rows keeps them. */}}
+{{- $notHeld := list }}
+{{- if $t.tags }}
+{{- $state = ternary "requested" "not-served" $served }}
+{{- /* Only where the kind is served: a `lookup` of a kind the cluster does not serve is an error. */}}
+{{- if $served }}
+{{- range $target := (include "openstack-network.tagTargets" . | fromJson).targets }}
+{{- range $tag := $t.tags }}
+{{- $tagObj := lookup (include "openstack-network.kogVersion" $) "NeutronTag" $.Release.Namespace (include "openstack-network.tagObjectName" (dict "root" $ "target" $target "tag" $tag.tag)) }}
+{{- with include "openstack-network.tagRefusal" $tagObj }}
+{{- $notHeld = append $notHeld (dict "key" $tag.key "reason" (printf "%s (%s)" . $target.resource)) }}
+{{- $state = "partial" }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $notHeld = concat $notHeld $t.notHeld }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -28,9 +48,9 @@ metadata:
 data:
   state: {{ $state | quote }}
   message: {{ ternary (include "openstack-network.notServedMessage" .) "" (eq $state "not-served") | quote }}
-  {{- if $t.notHeld }}
+  {{- if $notHeld }}
   notHeld: |-
-    {{- range $t.notHeld }}
+    {{- range $notHeld }}
     {{ .key }}: {{ .reason }}
     {{- end }}
   {{- else }}

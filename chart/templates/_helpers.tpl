@@ -216,6 +216,44 @@ configurationRef:
 {{- dict "tags" $tags "notHeld" $notHeld | toJson -}}
 {{- end -}}
 
+{{- /* The resources of this composition that are tagged: each one that has an id (the router only while router.enabled). Prints a
+       JSON object {"targets": [{"type","id","resource"}]}; resource is "<network|subnet|router>/<object name>". */ -}}
+{{- define "openstack-network.tagTargets" -}}
+{{- $name := include "openstack-network.name" . }}
+{{- $targets := list }}
+{{- $networkId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronNetwork" "objectName" $name "key" "network") }}
+{{- if $networkId }}{{ $targets = append $targets (dict "type" "networks" "id" $networkId "resource" (printf "network/%s" $name)) }}{{ end }}
+{{- $subnetId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronSubnet" "objectName" (printf "%s-subnet" $name) "key" "subnet") }}
+{{- if $subnetId }}{{ $targets = append $targets (dict "type" "subnets" "id" $subnetId "resource" (printf "subnet/%s-subnet" $name)) }}{{ end }}
+{{- if .Values.router.enabled }}
+{{- $routerId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronRouter" "objectName" (printf "%s-router" $name) "key" "router") }}
+{{- if $routerId }}{{ $targets = append $targets (dict "type" "routers" "id" $routerId "resource" (printf "router/%s-router" $name)) }}{{ end }}
+{{- end }}
+{{- dict "targets" $targets | toJson -}}
+{{- end -}}
+
+{{- /* The name of the NeutronTag of one tag on one resource. Arguments: root, target (one of tagTargets), tag ("<key>=<value>"). */ -}}
+{{- define "openstack-network.tagObjectName" -}}
+{{- printf "%s-tag-%s" (include "openstack-network.name" .root | trunc 40 | trimSuffix "-") (sha256sum (printf "%s/%s/%s" .target.type .target.id .tag) | trunc 10) -}}
+{{- end -}}
+
+{{- /* What a live tag object says about its tag: "not allowed", "not found", "other", or "" (held, pending, being deleted or not there
+       yet). Read from the status and reason of its conditions only: no condition message, and no text from OpenStack, is ever copied. */ -}}
+{{- define "openstack-network.tagRefusal" -}}
+{{- $ready := dict -}}{{- $synced := dict -}}
+{{- range dig "status" "conditions" (list) . -}}
+{{- if eq .type "Ready" -}}{{- $ready = . -}}{{- end -}}
+{{- if eq .type "Synced" -}}{{- $synced = . -}}{{- end -}}
+{{- end -}}
+{{- $reason := $ready.reason | default "" -}}
+{{- if and (eq ($ready.status | default "") "False") (ne $reason "Pending") (not (dig "metadata" "deletionTimestamp" "" .)) -}}
+{{- if eq $reason "AuthorizationDenied" -}}not allowed
+{{- else if contains "NotFound" $reason -}}not found
+{{- else if or (eq ($synced.status | default "") "False") (regexMatch "Failed|Refused|Unreachable" $reason) -}}other
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- /* The sentence for tags that are set on a platform that does not serve the NeutronTag kind. */ -}}
 {{- define "openstack-network.notServedMessage" -}}
 Tags are set, but this platform can't write them to the network yet. They stay on this object until the network provider is updated.

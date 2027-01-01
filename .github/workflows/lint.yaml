@@ -166,6 +166,34 @@ jobs:
             grep -q 'FAIL ' /tmp/mutant.out || { cat /tmp/mutant.out; echo "::error::$what: the suite did not run"; exit 1; }
             echo "PASS planted and refused: $what"
           }
-          planted "the subnet's tags" templates/tag-properties.yaml '"type" "subnets"'
-          planted "the router's tags" templates/tag-properties.yaml '"type" "routers"'
+          planted "the subnet's tags" templates/_helpers.tpl '"type" "subnets"'
+          planted "the router's tags" templates/_helpers.tpl '"type" "routers"'
           planted "the labels that are not on the list" templates/_helpers.tpl "\$notHeld = append \$notHeld (dict \"key\" \$key \"reason\" \"not on"
+
+  # The tags that were not accepted are read with `lookup`, which an offline render cannot feed: a throwaway API server (kind) holds
+  # stand-in CRDs and objects, the chart is rendered against it, and each case must also refuse a copy of the chart with one planted
+  # fault (hack/check-tag-refusals.py).
+  tag-refusals:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v3.19.0
+
+      - name: Start a kind cluster
+        run: |
+          set -euo pipefail
+          go install sigs.k8s.io/kind@v0.27.0
+          "$(go env GOPATH)/bin/kind" create cluster --wait 5m
+
+      - name: The tags that were not accepted are named, each from its own object
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pyyaml
+          python3 -I hack/check-tag-refusals.py "$(hack/stamp.sh 0.0.0)"
