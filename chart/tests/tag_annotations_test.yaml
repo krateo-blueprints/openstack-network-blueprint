@@ -1,0 +1,207 @@
+suite: the annotations that name the tag an object stands for
+templates:
+  - templates/tag-properties.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-network
+  router.enabled: true
+  global.compositionApiVersion: composition.krateo.io/v0-1-0
+  global.compositionKind: OpenstackNetwork
+  global.compositionNamespace: dev-team
+  global.compositionName: shop
+  global.compositionId: uid-1
+capabilities:
+  apiVersions:
+    - tenant.network.openstack.krateo.io/v2-0/NeutronTag
+kubernetesProvider:
+  scheme:
+    v1/ConfigMap:
+      gvr:
+        version: v1
+        resource: configmaps
+      namespaced: true
+    composition.krateo.io/v0-1-0/OpenstackNetwork:
+      gvr:
+        group: composition.krateo.io
+        version: v0-1-0
+        resource: openstacknetworks
+      namespaced: true
+    tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+      gvr:
+        group: tenant.network.openstack.krateo.io
+        version: v2-0
+        resource: neutronnetworks
+      namespaced: true
+    tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+      gvr:
+        group: tenant.network.openstack.krateo.io
+        version: v2-0
+        resource: neutronsubnets
+      namespaced: true
+    tenant.network.openstack.krateo.io/v2-0/NeutronRouter:
+      gvr:
+        group: tenant.network.openstack.krateo.io
+        version: v2-0
+        resource: neutronrouters
+      namespaced: true
+  objects:
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: cmp-tag-properties
+        namespace: krateo-system
+      data:
+        keys: |
+          billing
+          true
+          123
+          null
+          kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk
+          say"hi
+          cost:centre
+          été
+    - apiVersion: composition.krateo.io/v0-1-0
+      kind: OpenstackNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+        labels:
+          "billing": secret-value-1
+          "true": secret-value-2
+          "123": secret-value-3
+          "null": secret-value-4
+          "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": secret-value-5
+          "say\"hi": secret-value-6
+          "cost:centre": secret-value-7
+          "été": secret-value-8
+          "a\nkrateo.io/injected": secret-value-9
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata:
+        name: shop
+        namespace: dev-team
+      status:
+        network:
+          id: 11111111-2222-3333-4444-555555555555
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronSubnet
+      metadata:
+        name: shop-subnet
+        namespace: dev-team
+      status:
+        subnet:
+          id: 22222222-2222-3333-4444-555555555555
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronRouter
+      metadata:
+        name: shop-router
+        namespace: dev-team
+      status:
+        router:
+          id: 33333333-2222-3333-4444-555555555555
+tests:
+  - it: names the key and the resource on every object of the network, the subnet and the router, and nothing else
+    asserts:
+      - hasDocuments:
+          count: 15
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "billing"
+            krateo.io/report-resource: network/shop
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "true"
+            krateo.io/report-resource: network/shop
+        documentIndex: 1
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "123"
+            krateo.io/report-resource: network/shop
+        documentIndex: 2
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "null"
+            krateo.io/report-resource: network/shop
+        documentIndex: 3
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+            krateo.io/report-resource: network/shop
+        documentIndex: 4
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "billing"
+            krateo.io/report-resource: subnet/shop-subnet
+        documentIndex: 5
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "true"
+            krateo.io/report-resource: subnet/shop-subnet
+        documentIndex: 6
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "123"
+            krateo.io/report-resource: subnet/shop-subnet
+        documentIndex: 7
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "null"
+            krateo.io/report-resource: subnet/shop-subnet
+        documentIndex: 8
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+            krateo.io/report-resource: subnet/shop-subnet
+        documentIndex: 9
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "billing"
+            krateo.io/report-resource: router/shop-router
+        documentIndex: 10
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "true"
+            krateo.io/report-resource: router/shop-router
+        documentIndex: 11
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "123"
+            krateo.io/report-resource: router/shop-router
+        documentIndex: 12
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "null"
+            krateo.io/report-resource: router/shop-router
+        documentIndex: 13
+      - equal:
+          path: metadata.annotations
+          value:
+            krateo.io/report-item: "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+            krateo.io/report-resource: router/shop-router
+        documentIndex: 14
+
+  - it: never puts the value in an annotation
+    asserts:
+      - notMatchRegex:
+          path: metadata.annotations["krateo.io/report-item"]
+          pattern: secret-value
+      - notMatchRegex:
+          path: metadata.annotations["krateo.io/report-resource"]
+          pattern: secret-value
