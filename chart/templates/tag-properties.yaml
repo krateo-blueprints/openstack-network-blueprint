@@ -21,23 +21,14 @@ deleted) removes that tag from the resource. Only keys in the platform's list ar
 {{- if .Capabilities.APIVersions.Has (printf "%s/NeutronTag" (include "openstack-network.kogVersion" .)) }}
 {{- $tags := (include "openstack-network.tags" . | fromJson).tags }}
 {{- if $tags }}
-{{- $name := include "openstack-network.name" . }}
-{{- $targets := list }}
-{{- $networkId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronNetwork" "objectName" $name "key" "network") }}
-{{- if $networkId }}{{ $targets = append $targets (dict "type" "networks" "id" $networkId "resource" (printf "network/%s" $name)) }}{{ end }}
-{{- $subnetId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronSubnet" "objectName" (printf "%s-subnet" $name) "key" "subnet") }}
-{{- if $subnetId }}{{ $targets = append $targets (dict "type" "subnets" "id" $subnetId "resource" (printf "subnet/%s-subnet" $name)) }}{{ end }}
-{{- if .Values.router.enabled }}
-{{- $routerId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronRouter" "objectName" (printf "%s-router" $name) "key" "router") }}
-{{- if $routerId }}{{ $targets = append $targets (dict "type" "routers" "id" $routerId "resource" (printf "router/%s-router" $name)) }}{{ end }}
-{{- end }}
+{{- $targets := (include "openstack-network.tagTargets" . | fromJson).targets }}
 {{- range $target := $targets }}
 {{- range $t := $tags }}
 ---
 apiVersion: {{ include "openstack-network.kogVersion" $ | quote }}
 kind: NeutronTag
 metadata:
-  name: {{ printf "%s-tag-%s" ($name | trunc 40 | trimSuffix "-") (sha256sum (printf "%s/%s/%s" $target.type $target.id $t.tag) | trunc 10) }}
+  name: {{ include "openstack-network.tagObjectName" (dict "root" $ "target" $target "tag" $t.tag) }}
   labels:
     {{- include "openstack-network.labels" $ | nindent 4 }}
   # Names the tag this object stands for, for status reports: the key, never the value.

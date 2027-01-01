@@ -11,6 +11,10 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: the status names tags that OpenStack did not accept
+
+Each `NeutronTag` the chart renders is read back by name. One that is not accepted gives a line `<key>: not allowed`, `not found` or `other (<type>/<object name>)` in `notHeld` of the `<release name>-tags` ConfigMap, and `state` is then `partial`. Condition messages are never copied. CI renders the chart against a throwaway API server (`hack/check-tag-refusals.py`).
+
 ## Unreleased: each tag object names its tag
 
 Every `NeutronTag` carries `krateo.io/report-item` (the tag key, never the value) and `krateo.io/report-resource` (`<network|subnet|router>/<object name>`), for status reports. Object names and specs are unchanged.
