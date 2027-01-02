@@ -65,13 +65,13 @@
           "minLength": 1,
           "maxLength": 255,
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
-          "description": "The network's name in OpenStack. No default: the name is the one you will see in the cloud. The subnet and router are named after it."
+          "description": "The network's name in OpenStack. No default: the name is the one you will see in the cloud. The subnet and router are named after it. Can be changed: all three are renamed."
         },
         "cidr": {
           "type": "string",
           "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])/(8|9|1[0-9]|2[0-9])$",
           "default": "192.168.100.0/24",
-          "description": "The subnet's IPv4 address range in CIDR form (for example 192.168.100.0/24). Prefix length 8 to 29."
+          "description": "The subnet's IPv4 address range in CIDR form (for example 192.168.100.0/24). Prefix length 8 to 29. Can't be changed after creation."
         },
         "dnsServers": {
           "type": "array",
@@ -82,7 +82,7 @@
             "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$"
           },
           "default": [],
-          "description": "IPv4 addresses of the name servers handed out by DHCP, at most three. Empty: the cloud's default."
+          "description": "IPv4 addresses of the name servers handed out by DHCP, at most three. Empty: the cloud's default. Can be changed, and removing them all removes them from the subnet."
         }
       }
     },
@@ -94,7 +94,7 @@
         "enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Create a router with a gateway on the external network and attach the subnet to it."
+          "description": "Create a router with a gateway on the external network and attach the subnet to it. Can be changed: turning it off deletes the router."
         },
         "externalNetwork": {
           "type": "object",
@@ -105,7 +105,7 @@
               "type": "string",
               "maxLength": 255,
               "default": "",
-              "description": "The external network's name in OpenStack. Required when the router is enabled, unless an id is given."
+              "description": "The external network's name in OpenStack. Required when the router is enabled, unless an id is given. Can be changed: the router's gateway moves. Not used while an id is given."
             },
             "namespace": {
               "type": "string",

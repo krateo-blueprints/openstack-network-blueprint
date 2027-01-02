@@ -8,6 +8,9 @@ metadata:
     {{- include "openstack-network.labels" . | nindent 4 }}
 spec:
   {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  {{- with include "openstack-network.requestId" (dict "root" . "apiVersion" (include "openstack-network.kogVersion" .) "kind" "NeutronNetwork" "objectName" (include "openstack-network.name" .)) }}
+  X-Openstack-Request-Id: {{ . | quote }}
+  {{- end }}
   network:
     name: {{ required "network.name is required: the name of the network in OpenStack" .Values.network.name | quote }}
     admin_state_up: true

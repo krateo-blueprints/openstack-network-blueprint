@@ -39,7 +39,7 @@ As a composition, core-provider generates the `OpenstackNetwork` kind from the c
 | value | default | what it is |
 |---|---|---|
 | `network.name` | none, required | the network's name in OpenStack |
-| `network.cidr` | `192.168.100.0/24` | the subnet's IPv4 range, prefix 8 to 29 |
+| `network.cidr` | `192.168.100.0/24` | the subnet's IPv4 range, prefix 8 to 29; can't be changed after creation |
 | `network.dnsServers` | `[]` | up to three IPv4 name servers |
 | `router.enabled` | `false` | create a router with an external gateway |
 | `router.externalNetwork.name` | `""` | the external network's name; required with the router unless an id is given |

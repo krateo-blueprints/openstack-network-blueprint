@@ -16,7 +16,7 @@ The schema (`chart/values.schema.json`) is closed at every level. `network` is r
 | value | type | default | limits |
 |---|---|---|---|
 | `network.name` | string | none, required | 1 to 255 characters, letters, digits, `.`, `_`, `-`, starting with a letter or digit |
-| `network.cidr` | string | `192.168.100.0/24` | IPv4 address range in CIDR form, prefix length 8 to 29 |
+| `network.cidr` | string | `192.168.100.0/24` | IPv4 address range in CIDR form, prefix length 8 to 29; can't be changed after creation |
 | `network.dnsServers` | list of strings | `[]` | at most 3 distinct IPv4 addresses; empty uses the cloud's default |
 | `router.enabled` | boolean | `false` | create a router with an external gateway and attach the subnet |
 | `router.externalNetwork.name` | string | `""` | the external network's OpenStack name; required with the router unless an id is given |

@@ -12,10 +12,12 @@ Usage: check-lookups.py --self-test    planted forms must be refused, the listed
 import pathlib, re, sys
 
 ALLOWED = {
+    '{{- $live := lookup .apiVersion .kind .root.Release.Namespace .objectName -}}',
     '{{- $tagObj := lookup (include "openstack-network.kogVersion" $) "NeutronTag" $.Release.Namespace (include "openstack-network.tagObjectName" (dict "root" $ "target" $target "tag" $tag.tag)) }}',
     '{{- $old := lookup (printf "%s/v2-0" $g) "NeutronNetwork" $.Release.Namespace (include "openstack-network.name" $) -}}',
     '{{- $b := lookup "v1" "ConfigMap" "krateo-system" (printf "project-binding-%s" .Release.Namespace) -}}',
     '{{- $cm := lookup "v1" "ConfigMap" "krateo-system" "cmp-tag-properties" }}',
+    '{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronSubnet" .Release.Namespace (printf "%s-subnet" (include "openstack-network.name" .)) -}}',
     '{{- $list := lookup (include "openstack-network.externalKogVersion" .) "NeutronNetwork" $place.namespace "" -}}',
     '{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronNetwork" .Release.Namespace (include "openstack-network.name" .) -}}',
     '{{- $obj := lookup (include "openstack-network.kogVersion" .root) .kind .root.Release.Namespace .objectName -}}',

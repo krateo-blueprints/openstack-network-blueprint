@@ -263,3 +263,22 @@ Tags are set, but this platform can't write them to the network yet. They stay o
 {{- define "openstack-network.tagsName" -}}
 {{- printf "%s-tags" (include "openstack-network.name" . | trunc 57 | trimSuffix "-") -}}
 {{- end -}}
+
+{{- /* The global request id for the calls that create, change and delete one object of this composition: req-<the composition's UID>.
+       OpenStack writes it into its own records, so they can be found by the composition's UID. It names the composition, not one
+       change of it, and proves nothing about who asked. Arguments: root context, apiVersion, kind, object name.
+       It is decided when the object is created, and only where the platform says its provider knows the field
+       (cmp-project-binding-settings, key sendRequestId: "true"). An object that already exists keeps what it has, with or without:
+       the provider can't apply a later change of this field and would report the object as not up to date. */ -}}
+{{- define "openstack-network.requestId" -}}
+{{- $live := lookup .apiVersion .kind .root.Release.Namespace .objectName -}}
+{{- if $live -}}
+{{- dig "spec" "X-Openstack-Request-Id" "" $live -}}
+{{- else -}}
+{{- $s := lookup "v1" "ConfigMap" "krateo-system" "cmp-project-binding-settings" -}}
+{{- $uid := .root.Values.global.compositionId | default "" | toString -}}
+{{- if and $s $s.data (eq (get $s.data "sendRequestId" | default "" | toString) "true") (regexMatch "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$" $uid) -}}
+req-{{ $uid }}
+{{- end -}}
+{{- end -}}
+{{- end -}}

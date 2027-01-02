@@ -15,7 +15,7 @@ timestamp: 2026-12-17T00:00:00+00:00
   network `public`.
 
 ```yaml
-apiVersion: composition.krateo.io/v0-1-0   # v<chart version, dots as dashes>
+apiVersion: composition.krateo.io/v0-1-7   # v<chart version, dots as dashes>
 kind: OpenstackNetwork
 metadata:
   name: team-net

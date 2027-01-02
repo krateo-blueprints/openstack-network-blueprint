@@ -19,7 +19,7 @@ configurationRef:
 # The network and its one subnet. network.name is REQUIRED and has no default (the schema refuses a values file
 # without it): the name is the one the tenant sees in OpenStack.
 network:
-  # IPv4 only. Prefix length 8 to 29.
+  # IPv4 only. Prefix length 8 to 29. Can't be changed after creation.
   cidr: 192.168.100.0/24
   # Name servers handed out by DHCP. Empty: the cloud's default.
   dnsServers: []

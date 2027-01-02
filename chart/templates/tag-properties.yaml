@@ -37,6 +37,9 @@ metadata:
     krateo.io/report-resource: {{ $target.resource | quote }}
 spec:
   {{- include "openstack-network.configurationRef" $ | nindent 2 }}
+  {{- with include "openstack-network.requestId" (dict "root" $ "apiVersion" (include "openstack-network.kogVersion" $) "kind" "NeutronTag" "objectName" (include "openstack-network.tagObjectName" (dict "root" $ "target" $target "tag" $t.tag))) }}
+  X-Openstack-Request-Id: {{ . | quote }}
+  {{- end }}
   resource_type: {{ $target.type }}
   resource_id: {{ $target.id | quote }}
   tag: {{ $t.tag | quote }}

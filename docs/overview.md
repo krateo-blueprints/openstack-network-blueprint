@@ -66,11 +66,14 @@ The same ConfigMap can say which API group the composition's own objects are in 
 `kog.resourceGroup` stays at the default or repeats it, and a composition whose objects already exist in another group stops
 instead of moving them.
 
+And it can switch on a request id (key `sendRequestId`, value `"true"`): objects are then created with
+`spec.X-Openstack-Request-Id: req-<the composition's UID>`, which OpenStack records for the calls that create, change and
+delete them. An object that already exists keeps what it has. The provider must have the field first.
+
 ## What it leaves to the provider
 
-The chart does not create ports, security groups or floating IPs, and does not attach servers. Subnet and router
-attachments have no update in the provider: a change of CIDR or of the router after creation shows as a
-not-up-to-date condition on the object and sends nothing. Delete and recreate the composition to change them.
+The chart does not create ports, security groups or floating IPs, and does not attach servers. A changed
+CIDR stops the render and names the field: OpenStack can't change the range of a subnet that exists.
 Deleting the composition removes the interface, the router, the subnet and the network; the router and network
 deletions retry until the objects they depend on are gone.
 
