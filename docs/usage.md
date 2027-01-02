@@ -18,6 +18,7 @@ timestamp: 2026-12-17T00:00:00+00:00
   `tenant.network.openstack.krateo.io` (the value `kog.resourceGroup`), and its `authBridge.cloudsSecret` a clouds file for
   a service user that holds only `member` on the tenant project. On a Krateo child, child-sso-federation installs it
   with `openstack.tenantServiceUser.enabled`. Released tags only; a pre-release is not supported.
+  Changing a subnet, and the request id, need 0.6.6 or later.
   Name every kind, as in [the example below](#the-operator-for-the-tenant-group): a kind you leave out goes to the
   platform's own group.
 - The four provider configurations of one name (`neutron-config` in `krateo-system` by default), in that group, each with
@@ -67,7 +68,7 @@ doesn't have: `tag` came with 0.6.0, the three `_tags` with 0.3.0.
 ## As a composition
 
 ```yaml
-apiVersion: composition.krateo.io/v0-1-0   # v<chart version, dots as dashes>
+apiVersion: composition.krateo.io/v0-1-7   # v<chart version, dots as dashes>
 kind: OpenstackNetwork
 metadata:
   name: team-net
@@ -86,7 +87,7 @@ spec:
 ## With helm
 
 ```sh
-helm install team-net oci://ghcr.io/krateo-blueprints/charts/openstack-network --version 0.1.0 \
+helm install team-net oci://ghcr.io/krateo-blueprints/charts/openstack-network --version 0.1.7 \
   --namespace my-team --set network.name=team-net --set network.cidr=10.20.0.0/24
 kubectl -n my-team get neutronnetworks.tenant.network.openstack.krateo.io,neutronsubnets.tenant.network.openstack.krateo.io
 ```
@@ -108,7 +109,10 @@ configuration.
 
 - IPv4 only, one subnet, DHCP on.
 - Prefix length 8 to 29; at most three name servers.
-- The CIDR, the router and the external network cannot be changed in place; delete and recreate the composition.
+- The CIDR can't be changed after the subnet is created: the render stops and names `network.cidr`. Put it back, or
+  delete the composition and create a new one.
+- The name, the name servers (all of them can be removed), the router switch and the external network can be changed.
+  While the render stops, no other change of the same composition is applied either.
 - The chart does not check that the CIDR overlaps nothing in the project; OpenStack refuses an overlap with an
   attached network when the router interface is added.
 - A name that the cloud already uses in the project is not refused by Neutron (network names are not unique).

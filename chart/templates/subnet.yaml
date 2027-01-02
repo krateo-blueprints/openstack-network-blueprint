@@ -4,6 +4,14 @@
        next reconcile (once the network is Ready) renders it. */ -}}
 {{- $networkId := include "openstack-network.ownId" (dict "root" . "kind" "NeutronNetwork" "objectName" (include "openstack-network.name" .) "key" "network") }}
 {{- if $networkId }}
+{{- /* The subnet as it is now, read by its own name. An empty result: no cluster, or not created yet. */ -}}
+{{- $live := lookup (include "openstack-network.kogVersion" .) "NeutronSubnet" .Release.Namespace (printf "%s-subnet" (include "openstack-network.name" .)) -}}
+{{- /* OpenStack fixes the address range when it creates the subnet. Refused only once the subnet has an id: a create
+       that OpenStack refused stays correctable. */ -}}
+{{- $haveCidr := dig "spec" "subnet" "cidr" "" $live -}}
+{{- if and (dig "status" "subnet" "id" "" $live) $haveCidr (ne $haveCidr .Values.network.cidr) -}}
+{{- fail "network.cidr can't be changed after the subnet is created. Put the earlier address range back, or delete this application and order a new network" -}}
+{{- end }}
 apiVersion: {{ include "openstack-network.kogVersion" . | quote }}
 kind: NeutronSubnet
 metadata:
@@ -12,15 +20,23 @@ metadata:
     {{- include "openstack-network.labels" . | nindent 4 }}
 spec:
   {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  {{- with include "openstack-network.requestId" (dict "root" . "apiVersion" (include "openstack-network.kogVersion" .) "kind" "NeutronSubnet" "objectName" (printf "%s-subnet" (include "openstack-network.name" .))) }}
+  X-Openstack-Request-Id: {{ . | quote }}
+  {{- end }}
   subnet:
     name: {{ printf "%s-subnet" (required "network.name is required" .Values.network.name) | quote }}
     network_id: {{ $networkId | quote }}
     cidr: {{ .Values.network.cidr | quote }}
     ip_version: 4
     enable_dhcp: true
-    {{- with .Values.network.dnsServers }}
+    {{- /* A field left out of an update keeps its value in OpenStack, so removing the last name server takes an empty
+           list. It is sent only where the subnet object already carries the field: a subnet that never had name
+           servers renders as before. */}}
+    {{- if .Values.network.dnsServers }}
     dns_nameservers:
-      {{- toYaml . | nindent 6 }}
+      {{- toYaml .Values.network.dnsServers | nindent 6 }}
+    {{- else if hasKey (dig "spec" "subnet" (dict) $live) "dns_nameservers" }}
+    dns_nameservers: []
     {{- end }}
 {{- end }}
 {{- end }}

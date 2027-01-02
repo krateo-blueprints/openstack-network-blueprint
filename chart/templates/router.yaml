@@ -10,10 +10,16 @@ metadata:
     {{- include "openstack-network.labels" . | nindent 4 }}
 spec:
   {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  {{- with include "openstack-network.requestId" (dict "root" . "apiVersion" (include "openstack-network.kogVersion" .) "kind" "NeutronRouter" "objectName" (printf "%s-router" (include "openstack-network.name" .))) }}
+  X-Openstack-Request-Id: {{ . | quote }}
+  {{- end }}
   router:
     name: {{ printf "%s-router" (required "network.name is required" .Values.network.name) | quote }}
     admin_state_up: true
     external_gateway_info:
       network_id: {{ $ext.id | quote }}
+{{- else if include "openstack-network.ownId" (dict "root" . "kind" "NeutronRouter" "objectName" (printf "%s-router" (include "openstack-network.name" .)) "key" "router") }}
+{{- /* Leaving the router out now would delete the one that exists. */ -}}
+{{- fail "router.externalNetwork.name names a network that has no OpenStack id yet, so the router keeps its present gateway. Wait until that network is ready, set router.externalNetwork.id, or put the earlier name back" -}}
 {{- end }}
 {{- end }}

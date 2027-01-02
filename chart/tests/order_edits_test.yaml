@@ -1,0 +1,216 @@
+suite: order edits
+templates:
+  - templates/subnet.yaml
+  - templates/router.yaml
+release:
+  name: shop
+  namespace: tenant-a
+set:
+  network.name: demo-net
+  network.cidr: 10.20.0.0/24
+# A test's own objects are added to these.
+kubernetesProvider:
+  scheme:
+    tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+      gvr:
+        group: tenant.network.openstack.krateo.io
+        version: v2-0
+        resource: neutronnetworks
+      namespaced: true
+    tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+      gvr:
+        group: tenant.network.openstack.krateo.io
+        version: v2-0
+        resource: neutronsubnets
+      namespaced: true
+  objects:
+    - apiVersion: tenant.network.openstack.krateo.io/v2-0
+      kind: NeutronNetwork
+      metadata:
+        name: shop
+        namespace: tenant-a
+      status:
+        network:
+          id: aaaaaaaa-0000-0000-0000-000000000001
+tests:
+  - it: sends no dns_nameservers for a subnet that does not exist yet
+    asserts:
+      - notExists:
+          path: spec.subnet.dns_nameservers
+        template: templates/subnet.yaml
+
+  - it: sends no dns_nameservers for a subnet that never had them
+    kubernetesProvider:
+      scheme:
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronsubnets
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronSubnet
+          metadata:
+            name: shop-subnet
+            namespace: tenant-a
+          spec:
+            subnet:
+              cidr: 10.20.0.0/24
+          status:
+            subnet:
+              id: bbbbbbbb-0000-0000-0000-000000000002
+    asserts:
+      - notExists:
+          path: spec.subnet.dns_nameservers
+        template: templates/subnet.yaml
+
+  - it: sends an empty list when the last name server is removed
+    kubernetesProvider:
+      scheme:
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronsubnets
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronSubnet
+          metadata:
+            name: shop-subnet
+            namespace: tenant-a
+          spec:
+            subnet:
+              cidr: 10.20.0.0/24
+              dns_nameservers:
+                - 1.1.1.1
+          status:
+            subnet:
+              id: bbbbbbbb-0000-0000-0000-000000000002
+    asserts:
+      - exists:
+          path: spec.subnet.dns_nameservers
+        template: templates/subnet.yaml
+      - lengthEqual:
+          path: spec.subnet.dns_nameservers
+          count: 0
+        template: templates/subnet.yaml
+
+  - it: refuses a changed cidr once the subnet exists, naming the field
+    set:
+      network.cidr: 10.30.0.0/24
+    kubernetesProvider:
+      scheme:
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronsubnets
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronSubnet
+          metadata:
+            name: shop-subnet
+            namespace: tenant-a
+          spec:
+            subnet:
+              cidr: 10.20.0.0/24
+          status:
+            subnet:
+              id: bbbbbbbb-0000-0000-0000-000000000002
+    asserts:
+      - failedTemplate:
+          errorPattern: network.cidr can't be changed
+        template: templates/subnet.yaml
+
+  - it: lets a cidr be corrected while OpenStack has not created the subnet
+    set:
+      network.cidr: 10.30.0.0/24
+    kubernetesProvider:
+      scheme:
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronSubnet:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronsubnets
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronSubnet
+          metadata:
+            name: shop-subnet
+            namespace: tenant-a
+          spec:
+            subnet:
+              cidr: 10.20.0.0/24
+    asserts:
+      - equal:
+          path: spec.subnet.cidr
+          value: 10.30.0.0/24
+        template: templates/subnet.yaml
+
+  - it: keeps an existing router when the new external network has no id yet
+    set:
+      router.enabled: true
+      router.externalNetwork.name: other
+    kubernetesProvider:
+      scheme:
+        tenant.network.openstack.krateo.io/v2-0/NeutronRouter:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronrouters
+          namespaced: true
+        network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronRouter
+          metadata:
+            name: shop-router
+            namespace: tenant-a
+          status:
+            router:
+              id: cccccccc-0000-0000-0000-000000000003
+        - apiVersion: network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata:
+            name: other
+            namespace: krateo-system
+          spec:
+            network:
+              name: other
+    asserts:
+      - failedTemplate:
+          errorPattern: router.externalNetwork.name names a network that has no OpenStack id yet
+        template: templates/router.yaml

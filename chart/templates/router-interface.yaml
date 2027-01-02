@@ -12,6 +12,9 @@ metadata:
     {{- include "openstack-network.labels" . | nindent 4 }}
 spec:
   {{- include "openstack-network.configurationRef" . | nindent 2 }}
+  {{- with include "openstack-network.requestId" (dict "root" . "apiVersion" (include "openstack-network.kogVersion" .) "kind" "NeutronRouterInterface" "objectName" (printf "%s-router-interface" (include "openstack-network.name" .))) }}
+  X-Openstack-Request-Id: {{ . | quote }}
+  {{- end }}
   router_id: {{ $routerId | quote }}
   subnet_id: {{ $subnetId | quote }}
 {{- end }}

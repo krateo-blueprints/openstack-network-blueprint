@@ -1,0 +1,181 @@
+suite: the request id of the network
+templates:
+  - templates/network.yaml
+release:
+  name: shop
+  namespace: dev-team
+set:
+  network.name: demo-net
+# An object that exists keeps what it has: the provider can't apply a later change of this field.
+tests:
+  - it: sends the composition's UID where the platform switched it on
+    set:
+      global.compositionId: 0a1b2c3d-0000-4000-8000-00000000000a
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: cmp-project-binding-settings
+            namespace: krateo-system
+          data:
+            sendRequestId: "true"
+    asserts:
+      - equal:
+          path: spec.X-Openstack-Request-Id
+          value: req-0a1b2c3d-0000-4000-8000-00000000000a
+
+  - it: sends nothing where the platform says nothing
+    set:
+      global.compositionId: 0a1b2c3d-0000-4000-8000-00000000000a
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+    asserts:
+      - notExists:
+          path: spec.X-Openstack-Request-Id
+
+  - it: sends nothing where the switch has another value
+    set:
+      global.compositionId: 0a1b2c3d-0000-4000-8000-00000000000a
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: cmp-project-binding-settings
+            namespace: krateo-system
+          data:
+            sendRequestId: "yes"
+    asserts:
+      - notExists:
+          path: spec.X-Openstack-Request-Id
+
+  - it: sends nothing for a composition id that is no UUID
+    set:
+      global.compositionId: r0123456789ab
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: cmp-project-binding-settings
+            namespace: krateo-system
+          data:
+            sendRequestId: "true"
+    asserts:
+      - notExists:
+          path: spec.X-Openstack-Request-Id
+
+  - it: adds nothing to an object that was made without it
+    set:
+      global.compositionId: 0a1b2c3d-0000-4000-8000-00000000000a
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: cmp-project-binding-settings
+            namespace: krateo-system
+          data:
+            sendRequestId: "true"
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata:
+            name: shop
+            namespace: dev-team
+          spec:
+            network:
+              name: demo-net
+    asserts:
+      - notExists:
+          path: spec.X-Openstack-Request-Id
+
+  - it: keeps the id an object was made with, also when switched off
+    set:
+      global.compositionId: 0a1b2c3d-0000-4000-8000-00000000000a
+    kubernetesProvider:
+      scheme:
+        v1/ConfigMap:
+          gvr:
+            version: v1
+            resource: configmaps
+          namespaced: true
+        tenant.network.openstack.krateo.io/v2-0/NeutronNetwork:
+          gvr:
+            group: tenant.network.openstack.krateo.io
+            version: v2-0
+            resource: neutronnetworks
+          namespaced: true
+      objects:
+        - apiVersion: tenant.network.openstack.krateo.io/v2-0
+          kind: NeutronNetwork
+          metadata:
+            name: shop
+            namespace: dev-team
+          spec:
+            X-Openstack-Request-Id: req-0a1b2c3d-0000-4000-8000-00000000000b
+            network:
+              name: demo-net
+    asserts:
+      - equal:
+          path: spec.X-Openstack-Request-Id
+          value: req-0a1b2c3d-0000-4000-8000-00000000000b

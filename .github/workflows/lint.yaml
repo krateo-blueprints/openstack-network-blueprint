@@ -114,7 +114,7 @@ jobs:
           helm plugin install https://github.com/helm-unittest/helm-unittest --version 1.2.1
           out=$(helm unittest "$STAMPED" | tee /dev/stderr)
           grep -qE 'Tests: +[0-9]+ passed' <<< "$out" || { echo "::error::helm-unittest did not report passing tests"; exit 1; }
-          grep -q 'Test Suites: .*58 passed, 58 total' <<< "$out" || { echo "::error::expected 58 suites"; exit 1; }
+          grep -q 'Test Suites: .*60 passed, 60 total' <<< "$out" || { echo "::error::expected 60 suites"; exit 1; }
 
       # retracted-versions.yaml is read by the installer's pin gate, which fails closed on a file it cannot
       # parse; nothing else validates it. The self-test runs first and checks that a valid entry and the empty
@@ -150,6 +150,38 @@ jobs:
             echo "::error::the same-project suite passed with the comparison removed"; exit 1
           fi
           grep -q 'FAIL  same project' /tmp/mutant.out
+
+      # The platform shows a refusal's own sentence only for a chart whose sentences are fixed text; for any other chart the
+      # person reads a file and a line. So no fail or required may build its sentence.
+      - name: refusal sentences are fixed text
+        run: |
+          set -euo pipefail
+          built() { grep -rnE '\{\{-? *(fail|required) +[^" ]' "$1/templates"; }
+          grep -rqE '\{\{-? *fail +"' "$STAMPED/templates" || { echo "::error::no refusal found, nothing was checked"; exit 1; }
+          if built "$STAMPED"; then echo "::error::a refusal builds its sentence"; exit 1; fi
+          rm -rf /tmp/mutant && cp -r "$STAMPED" /tmp/mutant
+          echo '{{- fail (printf "no %s" .Values.enabled) -}}' > /tmp/mutant/templates/planted.yaml
+          built /tmp/mutant || { echo "::error::a built sentence was accepted"; exit 1; }
+          echo "PASS planted and refused: a built sentence"
+
+      # A changed order reaches OpenStack or is refused. Each planted case takes one of the three rules out and the suite must go red.
+      - name: the order-edit suite fails without each rule
+        run: |
+          set -euo pipefail
+          planted() {
+            local what=$1 file=$2 pattern=$3
+            rm -rf /tmp/mutant && cp -r "$STAMPED" /tmp/mutant
+            grep -q "$pattern" "/tmp/mutant/$file" || { echo "::error::$what: nothing to take out"; exit 1; }
+            sed -i "/$pattern/d" "/tmp/mutant/$file"
+            if helm unittest -f 'tests/order_edits_test.yaml' /tmp/mutant > /tmp/mutant.out 2>&1; then
+              echo "::error::the suite passed with $what removed"; exit 1
+            fi
+            grep -q 'FAIL ' /tmp/mutant.out || { cat /tmp/mutant.out; echo "::error::$what: the suite did not run"; exit 1; }
+            echo "PASS planted and refused: $what"
+          }
+          planted "the empty name server list" templates/subnet.yaml 'dns_nameservers: \[\]'
+          planted "the refusal of a changed cidr" templates/subnet.yaml 'fail "network.cidr'
+          planted "the refusal that keeps the router" templates/router.yaml 'fail "router.externalNetwork.name'
 
       # The suites for tags must be able to fail: each planted case takes one piece out of the chart and the suite has to go red.
       - name: the tag suites fail without the subnet or the router

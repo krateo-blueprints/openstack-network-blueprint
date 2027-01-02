@@ -19,7 +19,7 @@ A Krateo blueprint for a tenant to create an OpenStack network from the portal f
 | channel | blueprints |
 | chart version | the release tag (`CHART_VERSION` in the source, stamped at release) |
 | generated kind | `OpenstackNetwork`, served at `composition.krateo.io/v<version, dots as dashes>` |
-| needs | [openstack-neutron-operator-kog](https://github.com/krateo-blueprints/openstack-neutron-operator-kog) 0.2.1 or later |
+| needs | [openstack-neutron-operator-kog](https://github.com/krateo-blueprints/openstack-neutron-operator-kog) 0.2.1 or later (0.6.6 or later to change a subnet or send a request id) |
 
 It creates, in the OpenStack project the referenced provider configuration belongs to: one `NeutronNetwork`, one
 `NeutronSubnet` (IPv4, DHCP on), and, if asked, one `NeutronRouter` with a gateway on an external network and one

@@ -11,6 +11,30 @@ timestamp: 2026-12-17T00:00:00+00:00
 ---
 # Log
 
+## Unreleased: the objects can carry a request id
+
+- Where the platform sets `sendRequestId: "true"` in the ConfigMap `cmp-project-binding-settings` (`krateo-system`), each object is
+  created with `spec.X-Openstack-Request-Id: req-<the composition's UID>`. OpenStack records it for the calls that create,
+  change and delete the object, so they can be found by the composition's UID. Off by default.
+- Switch it on only after the provider has the field (openstack-neutron-operator-kog 0.6.6): an older one refuses or drops it.
+- An object that already exists keeps what it has. The provider can't apply a later change of this field.
+- It names the composition, not one change of it, and is no proof of who asked.
+
+## Unreleased: a changed order reaches OpenStack or is refused
+
+- Removing every name server now empties `dns_nameservers` on the subnet. Before, the field was left out and
+  OpenStack kept the old servers. A subnet that never had name servers renders as before. An order that lost its name
+  servers with an earlier version no longer shows that it had any: set one and remove it again.
+- A changed `network.cidr` stops the render once the subnet exists, naming the field. An order whose range was changed
+  with an earlier version holds the new range on its `NeutronSubnet` while OpenStack has the old one; that object has
+  to be deleted to correct it.
+- The sentence is fixed text. The application shows it where the platform lists this chart in core-provider's
+  `errorTexts.checkedCharts`; otherwise it shows the file and the line.
+- A new external network that has no OpenStack id yet stops the render. Before, the existing router was removed.
+- The subnet part needs a Neutron provider whose subnet update leaves out `cidr`, `network_id` and `ip_version`;
+  with an earlier one OpenStack refuses every subnet update.
+  That is openstack-neutron-operator-kog 0.6.6 or later.
+
 ## Unreleased: the status names tags that OpenStack did not accept
 
 Each `NeutronTag` the chart renders is read back by name. One that is not accepted gives a line `<key>: not allowed`, `not found` or `other (<type>/<object name>)` in `notHeld` of the `<release name>-tags` ConfigMap, and `state` is then `partial`. Condition messages are never copied. CI renders the chart against a throwaway API server (`hack/check-tag-refusals.py`).
